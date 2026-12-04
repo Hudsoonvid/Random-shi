@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autodex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a car spotter's field guide: fun to collect, tidy as a printed guide.
+   IDEA: a racing-livery logbook where every car you photograph becomes a numbered dex card.
+   PICTURE: the dark camera viewfinder at the top, and the catch card it produces.
+   COLOUR and TYPE: racing red band, asphalt panel, white ground; Archivo expanded 850 + Archivo.
+   LAYOUT: red band with title and counts; scanner left, dex right; stacked below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#15171c,#f1f1ee);--mute:light-dark(#5b606c,#a2a6b0);--line:light-dark(#e2e4e9,#2b2d33);--card:light-dark(#f3f4f6,#1b1c21);--hi:light-dark(#fff,#24262c);--red:#e10600;--redink:light-dark(#c40500,#ff5a4e);--asph:#16181d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:118%;font-weight:850;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.top{background:var(--red);color:#fff;padding:clamp(22px,3.5vw,40px) max(5vw,16px) clamp(20px,3vw,32px)}
+.top .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(40px,7vw,64px);font-stretch:125%;font-weight:900;letter-spacing:-.01em}
+.top p{margin:6px 0 0;max-width:46ch;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px}
+.stat b{display:block;font-size:clamp(28px,4vw,40px);font-stretch:112%;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;opacity:.88}
+@media(max-width:600px){.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}.stat span{font-size:12px;line-height:1.25;display:block;margin-top:4px}}
+.pill{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:5px 12px;border-radius:999px;background:rgba(0,0,0,.22);font-size:14px}
+.pill i{width:8px;height:8px;border-radius:50%;background:#7cf29c}.pill.off i{background:#ffd166}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(5vw,16px) 64px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,430px) minmax(0,1fr)}.scan{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}}
+.scan{background:var(--asph);color:#f1f1ee;border-radius:18px;padding:16px;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.vf{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#262931,#0c0d10);display:grid;place-items:center}
+.vf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vf .ghost{width:62%;fill:#2b2e36}
+.vf .c{position:absolute;width:26px;height:26px;border:3px solid rgba(255,255,255,.85);z-index:2}
+.c1{top:12px;left:12px;border-right:0!important;border-bottom:0!important;border-top-left-radius:8px}
+.c2{top:12px;right:12px;border-left:0!important;border-bottom:0!important;border-top-right-radius:8px}
+.c3{bottom:12px;left:12px;border-right:0!important;border-top:0!important;border-bottom-left-radius:8px}
+.c4{bottom:12px;right:12px;border-left:0!important;border-top:0!important;border-bottom-right-radius:8px}
+.vf .msg{position:absolute;left:12px;right:12px;bottom:46px;text-align:center;font-size:14px;color:#c9ccd3;z-index:2;text-shadow:0 1px 6px #000}
+.vf.busy::after{content:"";position:absolute;left:6%;right:6%;height:3px;border-radius:2px;background:var(--red);box-shadow:0 0 18px 5px rgba(225,6,0,.55);z-index:3;animation:sweep 1.4s ease-in-out infinite alternate}
+@keyframes sweep{from{top:8%}to{top:92%}}
+@media(prefers-reduced-motion:reduce){.vf.busy::after{animation:none;top:50%}}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid transparent;font-weight:700;cursor:pointer;background:none;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--red);color:#fff}.btn.pri:hover{background:#c40500}
+.btn.gh{border-color:currentColor}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+label.btn:focus-within{outline:3px solid #ffb703;outline-offset:2px}
+.status{margin:12px 2px 0;font-size:15px;color:#c9ccd3;min-height:1.5em}
+.status.err{color:#ff8a80}
+.res{margin-top:16px;border-top:1px solid #2e3139;padding-top:16px}
+.head .no{display:flex;gap:8px;align-items:center;font-size:14px;color:#b6bac3;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--red);color:#fff;font-weight:800;font-size:12px;font-stretch:110%}
+.tag.old{background:#3a3d45}
+.head h3{font-size:clamp(26px,4vw,34px);margin:6px 0 4px}
+.head .clue{margin:0;font-size:14px;color:#b6bac3}
+.conf{display:flex;align-items:center;gap:8px;font-size:13px;color:#b6bac3;margin-top:6px}
+.conf .bar{width:80px}
+form.ef{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;margin-top:14px}
+.ef label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.scan .ef label{color:#b6bac3}
+.ef .full{grid-column:1/-1}
+.ef input,.ef select{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--hi);font-size:16px}
+.scan .ef input,.scan .ef select{background:#23252b;border-color:#3a3d45;color:#fff}
+.ef .colour{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
+.ef input[type=color]{padding:4px;cursor:pointer}
+fieldset.tesla{grid-column:1/-1;margin:4px 0 0;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.scan fieldset.tesla{border-color:#3a3d45}
+.tesla legend{padding:0 6px;font-weight:800;font-stretch:112%;font-size:14px}
+.tesla .ip{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tesla .ip img{width:84px;height:63px;object-fit:cover;border-radius:8px}
+.ef .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+@media(max-width:420px){form.ef,fieldset.tesla{grid-template-columns:minmax(0,1fr)}}
+.dexh{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.dexh h2{font-size:clamp(28px,4vw,40px)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 6px}
+.tools input,.tools select{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--hi);font-size:16px}
+.tools input{flex:1 1 220px}
+.note{font-size:14px;color:var(--mute);margin:6px 0}
+.recent{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 12px}
+.recent button{flex:none;width:132px;scroll-snap-align:start;border:0;padding:0;background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left}
+.recent img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.recent span{display:block;padding:6px 8px 8px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.mk{border-top:1px solid var(--line)}
+details.mk:last-child{border-bottom:1px solid var(--line)}
+.mk summary{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 4px;cursor:pointer;list-style:none}
+.mk summary::-webkit-details-marker{display:none}
+.badge{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:900;font-stretch:125%;font-size:15px}
+.mk.none .badge{background:var(--line)!important;color:var(--mute)}
+.mk .nm{font-weight:800;font-stretch:110%;font-size:18px;line-height:1.2}
+.mk.none .nm{color:var(--mute)}
+.mk .sub{display:block;font-size:13px;color:var(--mute);font-weight:400;font-stretch:100%}
+.cnt{display:grid;justify-items:end;gap:5px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{display:block;width:90px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:2px 0 18px}
+.mc{display:block;width:100%;background:var(--card);border:0;border-radius:12px;overflow:hidden;padding:0;text-align:left;cursor:pointer}
+.mc .ph{aspect-ratio:4/3;display:grid;place-items:center;background:light-dark(#e9ebef,#15161a)}
+.mc .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.mc .ph svg{width:66%;fill:var(--line)}
+.mc .tx{padding:8px 10px 10px}
+.mc .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mc b{display:block;font-size:15px;line-height:1.25}
+.mc .m{font-size:13px;color:var(--mute)}
+.mc.un{cursor:default}.mc.un b{color:var(--mute);font-weight:600}
+.dots{display:flex;gap:4px;margin-top:6px}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(127,127,127,.45);flex:none}
+.empty{padding:28px 18px;border:2px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center}
+dialog{border:0;border-radius:18px;padding:0;width:min(760px,94vw);max-height:90vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(8,8,10,.62)}
+.dh{position:sticky;top:0;z-index:2;background:var(--red);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;align-items:start}
+.dh h3{font-size:clamp(24px,4vw,32px)}
+.dh small{font-size:14px;opacity:.9}
+.db{padding:16px 18px 20px;display:grid;gap:16px}
+.si{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.si:last-child{border-bottom:0}
+.si img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.si dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0;font-size:15px}
+.si dt{color:var(--mute)}.si dd{margin:0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(127,127,127,.45)}
+.si .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.si .inimg{width:120px;aspect-ratio:4/3;margin-top:6px}
+@media(max-width:560px){.si{grid-template-columns:minmax(0,1fr)}}
+.set{margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+.set summary{cursor:pointer;font-weight:800;font-stretch:110%;min-height:44px;display:flex;align-items:center}
+.set .box{display:grid;gap:12px;max-width:620px;padding:6px 0 10px}
+.set input[type=password]{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--hi);font-size:16px;width:100%}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw}
+.toast[hidden]{display:none}
+.toast button{background:none;border:0;color:var(--red);font-weight:800;cursor:pointer;min-height:36px;padding:0 8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="car" viewBox="0 0 122 52"><path d="M6 36C6 30 10 27 16 26L32 23 46 13C49 11 52 10 56 10H78C82 10 85 11 88 14L98 24 108 26C113 27 116 31 116 35V39C116 41 115 42 113 42H108A11 11 0 0 0 86 42H44A11 11 0 0 0 22 42H9C7 42 6 41 6 39Z"/><circle cx="33" cy="42" r="8"/><circle cx="97" cy="42" r="8"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="in">
+    <div>
+      <h1>Autodex</h1>
+      <p>Snap a car. Claude Haiku names the make, model, year and colour, then files it in your dex.</p>
+      <span class="pill off" id="pill"><i></i><span id="pillTx">Starting up…</span></span>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="sSeen">0</b><span>sightings</span></div>
+      <div class="stat"><b id="sModels">0</b><span>models caught</span></div>
+      <div class="stat"><b id="sMakes">0</b><span>makes</span></div>
+      <div class="stat"><b id="sPct">0%</b><span>of the dex</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="scan" aria-label="Scanner">
+    <div class="vf" id="vf">
+      <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
+      <svg class="ghost" id="ghost" aria-hidden="true"><use href="#car"/></svg>
+      <div class="msg" id="vfMsg">Point at a car, side or front works best</div>
+    </div>
+    <div class="row">
+      <label class="btn pri"><input class="vh" type="file" accept="image/*" capture="environment" id="camIn">Take photo</label>
+      <label class="btn gh"><input class="vh" type="file" accept="image/*" id="libIn">Choose photo</label>
+    </div>
+    <p class="status" id="status" role="status">You can also drop a photo here.</p>
+    <div id="result"></div>
+  </section>
+
+  <section aria-label="Your dex">
+    <div class="dexh">
+      <h2>Your dex</h2>
+      <span class="note" id="dexNote"></span>
+    </div>
+    <div id="recentWrap" hidden>
+      <p class="note">Latest catches</p>
+      <div class="recent" id="recent"></div>
+    </div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search makes and models" aria-label="Search makes and models">
+      <select id="show" aria-label="Which makes to show">
+        <option value="all">All makes</option>
+        <option value="caught">Caught only</option>
+      </select>
+    </div>
+    <div id="dex"></div>
+
+    <details class="set" id="settings">
+      <summary>Settings and backup</summary>
+      <div class="box">
+        <div id="keyBox" hidden>
+          <label for="key"><b>Anthropic API key</b></label>
+          <p class="note" style="margin:4px 0 8px">Opened as a plain file, Autodex calls Claude Haiku 5.5 with your own key. The key is kept in this browser only and is sent only to api.anthropic.com. Get one from the <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a>.</p>
+          <div class="row" style="margin:0"><input type="password" id="key" autocomplete="off" placeholder="sk-ant-…" style="flex:1 1 240px"><button class="btn pri sm" id="saveKey" type="button">Save key</button><button class="btn gh sm" id="forgetKey" type="button">Forget</button></div>
+        </div>
+        <p class="note" id="whereNote"></p>
+        <div class="row" style="margin:0">
+          <button class="btn gh sm" id="exportBtn" type="button" hidden>Export backup</button>
+          <label class="btn gh sm"><input class="vh" type="file" accept="application/json,.json" id="importIn">Import backup</label>
+          <button class="btn gh sm" id="clearBtn" type="button">Clear dex</button>
+        </div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div class="toast" id="toast" hidden role="status"><span id="toastTx"></span><button id="toastBtn" type="button" hidden>Undo</button></div>
+
+<script>
+{
+const MODEL = "claude-haiku-5-5";
+const SDK_URLS = ["https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.11.0/+esm", "https://esm.sh/@anthropic-ai/sdk@1.11.0"];
+const BODY = ["sedan","suv","hatchback","coupe","convertible","pickup","wagon","van","other"];
+const INTERIORS = ["Not visible","All black","Black and white","Cream","Other"];
+
+/* Starter catalog: the dex shows these as "not seen yet" until you catch them. Anything else you catch is added. */
+const CATALOG_RAW = {
+"Acura":"Integra|TLX|RDX|MDX|ZDX|NSX",
+"Alfa Romeo":"Giulia|Stelvio|Tonale|4C",
+"Aston Martin":"Vantage|DB11|DB12|DBX|Vanquish",
+"Audi":"A3|A4|A5|A6|A7|A8|Q3|Q4 e-tron|Q5|Q7|Q8|e-tron GT|TT|R8",
+"Bentley":"Continental GT|Flying Spur|Bentayga",
+"BMW":"2 Series|3 Series|4 Series|5 Series|7 Series|8 Series|X1|X3|X5|X7|i4|i5|i7|iX|M2|M3|M4|M5|Z4",
+"Buick":"Encore GX|Envista|Envision|Enclave",
+"Cadillac":"CT4|CT5|XT4|XT5|XT6|Escalade|Lyriq|Optiq",
+"Chevrolet":"Spark|Malibu|Camaro|Corvette|Trax|Trailblazer|Equinox|Blazer|Traverse|Tahoe|Suburban|Colorado|Silverado|Bolt EV",
+"Chrysler":"300|Pacifica",
+"Dodge":"Charger|Challenger|Durango|Hornet",
+"Ferrari":"Roma|296 GTB|SF90 Stradale|F8 Tributo|812 Superfast|Purosangue|12Cilindri",
+"Fiat":"500|500X",
+"Ford":"Mustang|Mustang Mach-E|Fiesta|Focus|Fusion|Escape|Bronco|Bronco Sport|Edge|Explorer|Expedition|Maverick|Ranger|F-150|F-150 Lightning|Super Duty|Transit",
+"Genesis":"G70|G80|G90|GV60|GV70|GV80",
+"GMC":"Terrain|Acadia|Yukon|Canyon|Sierra|Hummer EV",
+"Honda":"Civic|Accord|Insight|Fit|HR-V|CR-V|Passport|Pilot|Ridgeline|Odyssey|Prologue",
+"Hyundai":"Elantra|Sonata|Venue|Kona|Tucson|Santa Fe|Palisade|Santa Cruz|Ioniq 5|Ioniq 6",
+"Infiniti":"Q50|QX50|QX55|QX60|QX80",
+"Jaguar":"XE|XF|F-Type|E-Pace|F-Pace|I-Pace",
+"Jeep":"Renegade|Compass|Cherokee|Grand Cherokee|Wrangler|Gladiator|Wagoneer|Grand Wagoneer",
+"Kia":"Rio|Forte|K5|Stinger|Soul|Seltos|Niro|Sportage|Sorento|Telluride|Carnival|EV6|EV9",
+"Lamborghini":"Huracán|Revuelto|Urus|Aventador",
+"Land Rover":"Defender|Discovery|Discovery Sport|Range Rover|Range Rover Sport|Range Rover Velar|Range Rover Evoque",
+"Lexus":"IS|ES|LS|LC|UX|NX|RX|GX|LX|RZ",
+"Lincoln":"Corsair|Nautilus|Aviator|Navigator",
+"Lucid":"Air|Gravity",
+"Maserati":"Ghibli|Quattroporte|MC20|Grecale|Levante",
+"Mazda":"Mazda3|Mazda6|MX-5 Miata|CX-30|CX-5|CX-50|CX-70|CX-90",
+"McLaren":"Artura|720S|750S|GT",
+"Mercedes-Benz":"A-Class|C-Class|E-Class|S-Class|CLA|CLS|GLA|GLB|GLC|GLE|GLS|G-Class|EQE|EQS|AMG GT|Sprinter",
+"MINI":"Cooper|Countryman|Clubman",
+"Mitsubishi":"Mirage|Eclipse Cross|Outlander|Outlander Sport",
+"Nissan":"Versa|Sentra|Altima|Maxima|Z|GT-R|Kicks|Rogue|Murano|Pathfinder|Armada|Frontier|Titan|Leaf|Ariya",
+"Polestar":"Polestar 2|Polestar 3|Polestar 4",
+"Porsche":"911|718 Boxster|718 Cayman|Panamera|Taycan|Macan|Cayenne",
+"Ram":"1500|2500|ProMaster",
+"Rivian":"R1T|R1S|R2",
+"Rolls-Royce":"Ghost|Phantom|Cullinan|Spectre|Wraith",
+"Subaru":"Impreza|Legacy|WRX|BRZ|Crosstrek|Forester|Outback|Ascent|Solterra",
+"Tesla":"Model S|Model 3|Model X|Model Y|Cybertruck|Roadster",
+"Toyota":"Corolla|Camry|Prius|Crown|GR86|Supra|Corolla Cross|RAV4|Venza|Highlander|Grand Highlander|4Runner|Sequoia|Land Cruiser|Tacoma|Tundra|Sienna|bZ4X",
+"Volkswagen":"Jetta|Passat|Arteon|Golf|GTI|Golf R|Taos|Tiguan|Atlas|Atlas Cross Sport|ID.4|ID. Buzz|Beetle",
+"Volvo":"S60|S90|V60|V90|XC40|XC60|XC90|EX30|EX90"
+};
+const CAT = Object.entries(CATALOG_RAW).map(([make, s]) => ({ make, models: s.split("|") }));
+const MAKE_ALIAS = { mercedes:"Mercedes-Benz", benz:"Mercedes-Benz", mercedesamg:"Mercedes-Benz", vw:"Volkswagen", chevy:"Chevrolet", rangerover:"Land Rover", alfa:"Alfa Romeo", rolls:"Rolls-Royce", landroverrangerover:"Land Rover" };
+
+const $ = (s) => document.querySelector(s);
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+function carIcon(cls) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  if (cls) s.setAttribute("class", cls);
+  s.setAttribute("aria-hidden", "true");
+  const u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  u.setAttribute("href", "#car");
+  s.append(u);
+  return s;
+}
+const hue = (s) => { let x = 0; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x % 360; };
+const monogram = (m) => { const w = String(m).split(/[\s-]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : String(m).slice(0, 2)).toUpperCase(); };
+const safeHex = (c) => /^#[0-9a-f]{6}$/i.test(String(c || "")) ? String(c) : "#8a8f99";
+const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = (n) => "#" + String(n).padStart(3, "0");
+function fmtYears(a, b) {
+  a = +a || 0; b = +b || 0;
+  if (!a && !b) return "Year unknown";
+  if (!a || !b || a === b) return String(a || b);
+  const [x, y] = a < b ? [a, b] : [b, a];
+  return Math.floor(x / 100) === Math.floor(y / 100) ? x + "–" + String(y).slice(-2) : x + "–" + y;
+}
+function parseYears(t) {
+  const m = String(t || "").match(/\d{2,4}/g) || [];
+  const n = m.map((v) => (v.length === 2 ? 2000 + +v : +v)).filter((v) => v > 1885 && v < 2100);
+  if (!n.length) return [0, 0];
+  return [Math.min(...n), Math.max(...n)];
+}
+function canonMake(m) {
+  const n = norm(m);
+  if (!n) return "";
+  const hit = CAT.find((c) => norm(c.make) === n);
+  if (hit) return hit.make;
+  for (const [k, v] of Object.entries(MAKE_ALIAS)) if (n === k || n.startsWith(k)) return v;
+  const seen = sightings.find((s) => norm(s.make) === n);
+  return seen ? seen.make : String(m).trim();
+}
+function canonModel(make, model) {
+  let raw = String(model || "").trim();
+  if (norm(raw).startsWith(norm(make)) && norm(raw).length > norm(make).length && !/^mazda\d/i.test(raw.replace(/\s/g, ""))) raw = raw.slice(make.length).trim();
+  const n = norm(raw);
+  const cat = CAT.find((c) => c.make === make);
+  const pool = [...(cat ? cat.models : []), ...sightings.filter((s) => s.make === make).map((s) => s.model)];
+  for (const mo of pool) { const k = norm(mo); if (k === n || k === norm(make) + n || k === "model" + n) return mo; }
+  return raw;
+}
+
+/* ---------- state ---------- */
+let sightings = [];
+let store = null;
+let storeReady;
+const brain = { kind: "loading", sample: null };
+const openMakes = new Set();
+let lastIdx = new Map();
+let draft = null;
+let pendingFile = null;
+const inArtifact = !!window.claude;
+
+/* ---------- storage: claude.ai db when available, otherwise this browser ---------- */
+function idbStore() {
+  let dbp;
+  const subs = [];
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open("autodex", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("sightings", { keyPath: "id" });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction("sightings", mode); const out = fn(t.objectStore("sightings")); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); };
+  const all = () => tx("readonly", (s) => s.getAll());
+  const emit = async () => { const list = await all(); subs.forEach((f) => f(list)); };
+  return {
+    where: "Saved in this browser. Use Export backup to keep a copy.",
+    subscribe(f) { subs.push(f); emit().catch(() => { note("This browser blocked local storage, so catches last until you close the tab."); }); },
+    async put(e) { await tx("readwrite", (s) => s.put(e)); emit(); },
+    async del(id) { await tx("readwrite", (s) => s.delete(id)); emit(); },
+  };
+}
+function memStore() {
+  let list = []; const subs = [];
+  const emit = () => subs.forEach((f) => f([...list]));
+  return {
+    where: "Not saved: storage isn't available here, so catches last until you close the page.",
+    subscribe(f) { subs.push(f); emit(); },
+    async put(e) { list = list.filter((x) => x.id !== e.id).concat(e); emit(); },
+    async del(id) { list = list.filter((x) => x.id !== id); emit(); },
+  };
+}
+function cloudStore(db, uid) {
+  const col = db.collection("data/users/" + uid);
+  return {
+    where: "Saved to your Claude account, private to you. It follows you to any device where you open this page.",
+    subscribe(f) {
+      const t = setTimeout(() => note("Can't reach your saved dex yet. New catches will still save."), 10000);
+      col.onSnapshot((snap) => { if (!snap.metadata.fromCache) { clearTimeout(t); note(""); } f(snap.docs.map((d) => d.data())); },
+        (e) => { clearTimeout(t); note(e.code === "revoked" ? "" : "Your saved dex couldn't be loaded."); });
+    },
+    put: (e) => col.doc(e.id).set(JSON.parse(JSON.stringify(e))),
+    del: (id) => col.doc(id).delete(),
+  };
+}
+async function initStore() {
+  if (inArtifact) {
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    const uid = user ? await user.id() : null;
+    if (db && uid) return cloudStore(db, uid);
+  }
+  try { if (!window.indexedDB) throw 0; const s = idbStore(); return s; } catch { return memStore(); }
+}
+
+/* ---------- Claude ---------- */
+async function initBrain() {
+  if (inArtifact) {
+    const s = await claude.use("sample");
+    const lim = s ? await s.limits().catch(() => null) : null;
+    if (s && lim && lim.images) { brain.kind = "claude"; brain.sample = s; }
+    else brain.kind = "none";
+  } else brain.kind = "api";
+}
+const getKey = () => { try { return localStorage.getItem("autodex-key") || ""; } catch { return ""; } };
+function setPill() {
+  const p = $("#pill"), t = $("#pillTx");
+  const map = {
+    loading: ["Starting up…", true],
+    claude: ["Haiku 5.5 · uses your Claude account", false],
+    api: getKey() ? ["Haiku 5.5 · your API key", false] : ["Add an API key in Settings to scan", true],
+    none: ["Photo ID isn't available in this view", true],
+  };
+  const [tx, off] = map[brain.kind];
+  t.textContent = tx; p.classList.toggle("off", off);
+  $("#keyBox").hidden = brain.kind !== "api";
+  $("#exportBtn").hidden = inArtifact;
+}
+
+const CAR_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["isCar","make","model","trim","bodyStyle","yearFrom","yearTo","colorName","paintName","colorHex","interior","confidence","clue"],
+  properties: {
+    isCar: { type: "boolean" }, make: { type: "string" }, model: { type: "string" }, trim: { type: "string" },
+    bodyStyle: { type: "string", enum: BODY }, yearFrom: { type: "integer" }, yearTo: { type: "integer" },
+    colorName: { type: "string" }, paintName: { type: "string" }, colorHex: { type: "string" },
+    interior: { type: "object", additionalProperties: false, required: ["visible","color","details"],
+      properties: { visible: { type: "boolean" }, color: { type: "string", enum: INTERIORS }, details: { type: "string" } } },
+    confidence: { type: "string", enum: ["high","medium","low"] }, clue: { type: "string" },
+  },
+};
+const INTERIOR_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["isInterior","color","details"],
+  properties: { isInterior: { type: "boolean" }, color: { type: "string", enum: INTERIORS }, details: { type: "string" } },
+};
+function carPrompt() {
+  return `You are the identification engine of Autodex, a car-spotting collection app. Identify the main car in the photo.
+- make: the manufacturer. Use the catalog spelling below when it is listed.
+- model: the base model name only, without the make or trim (for example "Model 3", "F-150", "3 Series", "Civic"). Use the catalog spelling when the model is listed; otherwise give the real model name.
+- trim: generation, trim or variant if you can tell (for example "Highland", "Long Range", "Type R", "M Sport"), else "".
+- yearFrom, yearTo: the model-year range this exact generation and styling could be, as narrow as the visible details allow.
+- colorName: the plain colour ("White", "Dark grey", "Blue"). paintName: the maker's paint name only if you are fairly sure, else "". colorHex: a #rrggbb swatch of the paint as it looks.
+- bodyStyle: one of ${BODY.join(", ")}.
+- interior: only for a Tesla whose interior can be seen (through the windows, or an interior photo). color is one of ${INTERIORS.map((x) => `"${x}"`).join(", ")}; details is a short note on seats, trim, steering wheel or yoke and screen. For anything else: visible false, color "Not visible", details "".
+- confidence: high, medium or low. clue: one short sentence naming the detail that gave it away (grille, lights, badge, shape).
+- If there is no car in the photo, set isCar false, strings "", years 0, bodyStyle "other".
+Catalog:
+${CAT.map((c) => c.make + ": " + c.models.join(", ")).join("\n")}`;
+}
+const CAR_SHAPE = `\nReply with only one JSON object with exactly these keys, like: {"isCar":true,"make":"Honda","model":"Civic","trim":"Sport","bodyStyle":"sedan","yearFrom":2022,"yearTo":2024,"colorName":"Blue","paintName":"Aegean Blue Metallic","colorHex":"#2f4f8f","interior":{"visible":false,"color":"Not visible","details":""},"confidence":"high","clue":"Thin full-width grille bar and hexagon fog-light trim"}`;
+function interiorPrompt(model) {
+  return `This should be a photo of the inside of a Tesla ${model || ""}. Describe its interior for a car-spotting log.
+- isInterior: false if this is not a car interior.
+- color: one of ${INTERIORS.map((x) => `"${x}"`).join(", ")} for the seat colour scheme.
+- details: one short sentence: seat colour, dash trim (wood, carbon, textile, white), steering wheel or yoke, screen layout, ambient lighting, and which refresh it looks like if you can tell.`;
+}
+const INTERIOR_SHAPE = `\nReply with only one JSON object like: {"isInterior":true,"color":"Black and white","details":"White seats, textile dash with ambient light strip, round wheel, single centre screen (Highland)"}`;
+
+let SDK = null;
+async function loadSDK() {
+  if (SDK) return SDK;
+  for (const u of SDK_URLS) { try { const m = await import(u); SDK = m.default || m.Anthropic; if (SDK) return SDK; } catch {} }
+  throw { code: "sdk_load" };
+}
+function parseJSON(t) {
+  try { return JSON.parse(t); } catch {}
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} }
+  throw { code: "invalid_json" };
+}
+async function askApi(blob, prompt, schema) {
+  const key = getKey();
+  if (!key) throw { code: "no_key" };
+  const Anthropic = await loadSDK();
+  const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+  const data = await blobToBase64(blob);
+  const params = {
+    model: MODEL, max_tokens: 4000,
+    output_config: { effort: "low", format: { type: "json_schema", schema } },
+    messages: [{ role: "user", content: [
+      { type: "image", source: { type: "base64", media_type: "image/jpeg", data } },
+      { type: "text", text: prompt },
+    ] }],
+  };
+  let res;
+  try { res = await client.messages.create(params); }
+  catch (e) {
+    if (e && e.status === 400 && /format|schema|output_config/i.test(String(e.message))) {
+      params.output_config = { effort: "low" };
+      params.messages[0].content[1].text += "\nReply with only the JSON object.";
+      res = await client.messages.create(params);
+    } else throw e;
+  }
+  if (res.stop_reason === "refusal") throw { code: "refused" };
+  if (res.stop_reason === "max_tokens") throw { code: "invalid_json" };
+  return parseJSON(res.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
+}
+async function ask(blob, prompt, schema, shape) {
+  if (brain.kind === "claude") return brain.sample.json(prompt + shape, { images: [blob], model: MODEL, modelTier: "quick" });
+  if (brain.kind === "api") return askApi(blob, prompt, schema);
+  throw { code: "unavailable" };
+}
+function errText(e) {
+  const c = e && e.code, st = e && e.status;
+  if (c === "no_key") return "Add your Anthropic API key in Settings below, then the scan runs.";
+  if (c === "sdk_load") return "Couldn't load the Claude SDK. Check your internet connection and try again.";
+  if (c === "not_granted" || c === "sampling_disabled" || c === "images_unavailable") return "Claude isn't allowed for this page, so photos can't be identified here.";
+  if (c === "rate_limited" || st === 429) return "Claude is rate-limited right now. Wait a minute and try again.";
+  if (c === "session_expired") return "Your Claude session ended. Sign in again, then retry.";
+  if (c === "image_rejected") return "That image couldn't be read. Try a JPEG or PNG.";
+  if (c === "refused") return "Claude declined to look at that photo. Try another.";
+  if (c === "invalid_json" || c === "empty_completion") return "Claude's answer came back garbled. Try again.";
+  if (c === "unavailable") return "Photo ID isn't available in this view.";
+  if (c === "decode") return "That file couldn't be opened as an image. HEIC photos may need converting to JPEG.";
+  if (st === 401 || st === 403) return "That API key was rejected. Check it in Settings.";
+  if (st === 529 || st >= 500) return "Claude is busy. Try again in a moment.";
+  if (e && e.name === "APIConnectionError") return "Couldn't reach Claude. Check your connection.";
+  return "Something went wrong" + (e && e.message ? ": " + e.message : ".");
+}
+
+/* ---------- images ---------- */
+async function loadBitmap(file) {
+  try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch {
+    const url = URL.createObjectURL(file);
+    try { const img = new Image(); img.src = url; await img.decode(); return img; }
+    catch { throw { code: "decode" }; } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+}
+function toJpeg(src, max, q) {
+  const w = src.width, ht = src.height, k = Math.min(1, max / Math.max(w, ht));
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * k); c.height = Math.round(ht * k);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej({ code: "decode" })), "image/jpeg", q));
+}
+const blobToDataURL = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+const blobToBase64 = async (b) => (await blobToDataURL(b)).split(",")[1];
+
+/* ---------- scanner ---------- */
+function setStatus(t, err) { const s = $("#status"); s.textContent = t; s.classList.toggle("err", !!err); }
+function showPhoto(src) {
+  const vf = $("#vf");
+  vf.querySelector("img")?.remove();
+  $("#ghost").style.display = src ? "none" : "";
+  $("#vfMsg").hidden = !!src;
+  if (src) vf.prepend(h("img", { src, alt: "Your photo" }));
+}
+async function onPhoto(file) {
+  if (!file) return;
+  await brainReady;
+  if (file.type && !file.type.startsWith("image/")) { setStatus("That file isn't a photo.", true); return; }
+  if (brain.kind === "api" && !getKey()) {
+    pendingFile = file;
+    showPhoto(URL.createObjectURL(file));
+    setStatus(errText({ code: "no_key" }), true);
+    $("#settings").open = true; $("#key").focus();
+    return;
+  }
+  pendingFile = null;
+  $("#result").replaceChildren();
+  draft = null;
+  const vf = $("#vf");
+  try {
+    showPhoto(URL.createObjectURL(file));
+    vf.classList.add("busy");
+    setStatus("Haiku is looking at your car…");
+    const bmp = await loadBitmap(file);
+    const full = await toJpeg(bmp, 1568, 0.85);
+    const thumb = await blobToDataURL(await toJpeg(bmp, 480, 0.72));
+    if (bmp.close) bmp.close();
+    showPhoto(thumb);
+    const r = await ask(full, carPrompt(), CAR_SCHEMA, CAR_SHAPE);
+    if (!r || !r.isCar || !String(r.make || "").trim()) { setStatus("No car found in that one. Try getting the whole car in frame.", true); return; }
+    draft = makeDraft(r, thumb);
+    setStatus("");
+    renderResult();
+  } catch (e) {
+    setStatus(errText(e), true);
+  } finally {
+    vf.classList.remove("busy");
+  }
+}
+function makeDraft(r, photo) {
+  const make = canonMake(r.make);
+  const it = r.interior || {};
+  return {
+    id: newId(), make, model: canonModel(make, r.model) || "Unknown model", trim: String(r.trim || ""),
+    bodyStyle: BODY.includes(r.bodyStyle) ? r.bodyStyle : "other",
+    yearFrom: +r.yearFrom || 0, yearTo: +r.yearTo || +r.yearFrom || 0,
+    colorName: String(r.colorName || ""), paintName: String(r.paintName || ""), colorHex: safeHex(r.colorHex),
+    interior: { visible: !!it.visible, color: INTERIORS.includes(it.color) ? it.color : "Not visible", details: String(it.details || "") },
+    interiorPhoto: "", confidence: ["high","medium","low"].includes(r.confidence) ? r.confidence : "medium",
+    clue: String(r.clue || ""), photo, createdAt: Date.now(),
+  };
+}
+function lookup(make, model) {
+  const M = lastIdx.get(norm(make));
+  return M ? M.models.get(norm(model)) : null;
+}
+function headFor(d) {
+  const mo = lookup(d.make, d.model);
+  const caught = mo && mo.list.length;
+  const nextNo = [...lastIdx.values()].reduce((n, M) => n + [...M.models.values()].filter((x) => x.list.length).length, 0) + 1;
+  return h("div", { class: "head" },
+    h("div", { class: "no" }, caught ? h("span", { class: "tag old", text: "Seen before" }) : h("span", { class: "tag", text: "New!" }),
+      h("span", { text: (caught ? pad(mo.no) + " · sighting " + (mo.list.length + 1) : pad(nextNo)) })),
+    h("h3", { text: d.make + " " + d.model }),
+    d.clue ? h("p", { class: "clue", text: d.clue }) : null,
+    h("div", { class: "conf" }, "Confidence", h("span", { class: "bar" }, h("i", { style: "width:" + ({ high: 100, medium: 62, low: 28 }[d.confidence] || 50) + "%" })), d.confidence));
+}
+function renderResult() {
+  const box = $("#result");
+  if (!draft) { box.replaceChildren(); return; }
+  const head = h("div", { id: "resHead" }, headFor(draft));
+  const form = entryForm(draft, {
+    save: "Add to dex",
+    onChange: () => head.replaceChildren(headFor(draft)),
+    onSave: async () => {
+      const d = draft;
+      try {
+        await storeReady;
+        await store.put(d);
+        draft = null; box.replaceChildren(); showPhoto("");
+        setStatus("Saved " + d.make + " " + d.model + ". Snap the next one.");
+        openMakes.add(d.make);
+      } catch (e) { setStatus(e && e.code === "quota_exceeded" ? "Your dex is full. Delete a few sightings to make room." : "Couldn't save that one. Try again.", true); }
+    },
+    onCancel: () => { draft = null; box.replaceChildren(); showPhoto(""); setStatus("Discarded. Snap another."); },
+  });
+  box.replaceChildren(h("div", { class: "res" }, head, form));
+}
+
+/* The same form edits a new catch and an existing sighting. */
+function entryForm(d, o) {
+  const id = (k) => "f-" + d.id + "-" + k;
+  const field = (label, key, input, cls) => h("label", { class: cls || null, for: id(key) }, label, input);
+  const inp = (key, val, extra) => h("input", Object.assign({ id: id(key), value: val || "", autocomplete: "off" }, extra || {}));
+  const makeList = h("datalist", { id: id("ml") }, [...new Set([...CAT.map((c) => c.make), ...sightings.map((s) => s.make)])].sort().map((m) => h("option", { value: m })));
+  const modelList = h("datalist", { id: id("mol") });
+  const fillModels = () => { const c = CAT.find((x) => x.make === canonMake(fMake.value)); modelList.replaceChildren(...(c ? c.models : []).map((m) => h("option", { value: m }))); };
+  const fMake = inp("make", d.make, { list: id("ml"), required: true });
+  const fModel = inp("model", d.model, { list: id("mol"), required: true });
+  const fTrim = inp("trim", d.trim, { placeholder: "e.g. Long Range" });
+  const fYear = inp("year", d.yearFrom ? (d.yearFrom === d.yearTo ? String(d.yearFrom) : d.yearFrom + "–" + d.yearTo) : "", { placeholder: "e.g. 2021–2023", inputmode: "numeric" });
+  const fColor = inp("color", d.colorName, { placeholder: "e.g. White" });
+  const fHex = h("input", { type: "color", id: id("hex"), value: safeHex(d.colorHex), "aria-label": "Colour swatch" });
+  const fPaint = inp("paint", d.paintName, { placeholder: "Maker's paint name" });
+  const fBody = h("select", { id: id("body") }, BODY.map((b) => h("option", { value: b, selected: b === d.bodyStyle, text: b === "suv" ? "SUV" : b[0].toUpperCase() + b.slice(1) })));
+  const fInt = h("select", { id: id("int") }, INTERIORS.map((x) => h("option", { value: x, selected: x === d.interior.color, text: x })));
+  const fIntD = inp("intd", d.interior.details, { placeholder: "Seats, trim, wheel or yoke" });
+  const ipImg = h("span", {});
+  const ipNote = h("span", { class: "note", style: "margin:0" });
+  const showIp = () => ipImg.replaceChildren(d.interiorPhoto ? h("img", { src: d.interiorPhoto, alt: "Interior photo" }) : "");
+  showIp();
+  const ipIn = h("input", { class: "vh", type: "file", accept: "image/*" });
+  ipIn.addEventListener("change", async () => {
+    const f = ipIn.files[0]; ipIn.value = "";
+    if (!f) return;
+    ipNote.textContent = "Haiku is looking at the interior…";
+    try {
+      const bmp = await loadBitmap(f);
+      const full = await toJpeg(bmp, 1568, 0.85);
+      d.interiorPhoto = await blobToDataURL(await toJpeg(bmp, 360, 0.7));
+      showIp();
+      const r = await ask(full, interiorPrompt(fModel.value), INTERIOR_SCHEMA, INTERIOR_SHAPE);
+      if (r && r.isInterior === false) { ipNote.textContent = "That doesn't look like a car interior."; return; }
+      if (INTERIORS.includes(r.color)) fInt.value = r.color;
+      fIntD.value = String(r.details || fIntD.value);
+      ipNote.textContent = "Interior filled in.";
+      sync();
+    } catch (e) { ipNote.textContent = errText(e); }
+  });
+  const tesla = h("fieldset", { class: "tesla" }, h("legend", { text: "Tesla interior" }),
+    field("Interior", "int", fInt), field("Details", "intd", fIntD),
+    h("div", { class: "ip" }, ipImg, h("label", { class: "btn gh sm" }, ipIn, d.interiorPhoto ? "Replace interior photo" : "Add interior photo"), ipNote));
+  function sync() {
+    d.make = canonMake(fMake.value) || fMake.value.trim();
+    d.model = fModel.value.trim();
+    d.trim = fTrim.value.trim();
+    [d.yearFrom, d.yearTo] = parseYears(fYear.value);
+    d.colorName = fColor.value.trim(); d.paintName = fPaint.value.trim(); d.colorHex = fHex.value;
+    d.bodyStyle = fBody.value;
+    d.interior = { visible: fInt.value !== "Not visible", color: fInt.value, details: fIntD.value.trim() };
+    tesla.hidden = norm(d.make) !== "tesla";
+    if (o.onChange) o.onChange();
+  }
+  fMake.addEventListener("change", () => { fillModels(); sync(); });
+  fillModels();
+  const form = h("form", { class: "ef", oninput: sync, onchange: sync },
+    makeList, modelList,
+    field("Make", "make", fMake), field("Model", "model", fModel),
+    field("Trim or generation", "trim", fTrim), field("Year", "year", fYear),
+    h("label", { for: id("color") }, "Colour", h("span", { class: "colour" }, fHex, fColor)),
+    field("Paint name", "paint", fPaint), field("Body", "body", fBody),
+    tesla,
+    h("div", { class: "acts" },
+      h("button", { class: "btn pri", type: "submit", text: o.save }),
+      h("button", { class: "btn gh", type: "button", text: "Cancel", onclick: o.onCancel })));
+  form.addEventListener("submit", (ev) => { ev.preventDefault(); sync(); if (!d.make || !d.model) { setStatus("Make and model are needed.", true); return; } o.onSave(); });
+  tesla.hidden = norm(d.make) !== "tesla";
+  return form;
+}
+
+/* ---------- dex ---------- */
+function buildIndex() {
+  const makes = new Map();
+  for (const c of CAT) makes.set(norm(c.make), { make: c.make, models: new Map(c.models.map((m) => [norm(m), { model: m, list: [] }])) });
+  let n = 0;
+  for (const s of [...sightings].sort((a, b) => a.createdAt - b.createdAt)) {
+    const mk = norm(s.make);
+    if (!makes.has(mk)) makes.set(mk, { make: s.make, models: new Map() });
+    const M = makes.get(mk), k = norm(s.model);
+    if (!M.models.has(k)) M.models.set(k, { model: s.model, list: [] });
+    const mo = M.models.get(k);
+    if (!mo.list.length) mo.no = ++n;
+    mo.list.push(s);
+  }
+  return makes;
+}
+function renderDex() {
+  const idx = buildIndex();
+  lastIdx = idx;
+  let total = 0, caughtModels = 0, caughtMakes = 0;
+  for (const M of idx.values()) { const c = [...M.models.values()].filter((x) => x.list.length).length; total += M.models.size; caughtModels += c; if (c) caughtMakes++; }
+  $("#sSeen").textContent = sightings.length;
+  $("#sModels").textContent = caughtModels;
+  $("#sMakes").textContent = caughtMakes;
+  $("#sPct").textContent = (total ? Math.round((caughtModels / total) * 1000) / 10 : 0) + "%";
+  $("#dexNote").textContent = caughtModels + " of " + total + " models";
+
+  const recent = [...sightings].sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
+  $("#recentWrap").hidden = !recent.length;
+  $("#recent").replaceChildren(...recent.map((s) => h("button", { type: "button", onclick: () => openModel(s.make, s.model), "aria-label": s.make + " " + s.model },
+    h("img", { src: s.photo || "", alt: "" }), h("span", { text: s.make + " " + s.model }))));
+
+  const q = norm($("#q").value), only = $("#show").value === "caught";
+  let rows = [...idx.values()].map((M) => {
+    const models = [...M.models.values()];
+    const caught = models.filter((x) => x.list.length);
+    let shown = only ? caught : models;
+    if (q && !norm(M.make).includes(q)) shown = shown.filter((x) => norm(x.model).includes(q));
+    else if (q) shown = models.filter((x) => !only || x.list.length);
+    return { M, models, caught, shown };
+  }).filter((r) => r.shown.length && (!only || r.caught.length));
+  rows.sort((a, b) => (b.caught.length > 0) - (a.caught.length > 0) || b.caught.length - a.caught.length || a.M.make.localeCompare(b.M.make));
+  const dex = $("#dex");
+  if (!rows.length) {
+    dex.replaceChildren(h("div", { class: "empty", text: q ? "Nothing matches that search." : only ? "Nothing caught yet. Snap your first car with the scanner." : "No makes to show." }));
+    return;
+  }
+  dex.replaceChildren(...rows.map(({ M, models, caught, shown }) => {
+    const pct = Math.round((caught.length / models.length) * 100);
+    const lit = caught.length > 0;
+    const sorted = [...shown].sort((a, b) => (b.list.length > 0) - (a.list.length > 0) || (a.no || 0) - (b.no || 0));
+    const det = h("details", { class: "mk" + (lit ? "" : " none"), open: !!q || openMakes.has(M.make) },
+      h("summary", {},
+        h("span", { class: "badge", style: "background:hsl(" + hue(M.make) + " 52% 36%)", text: monogram(M.make) }),
+        h("span", { class: "nm" }, M.make, h("span", { class: "sub", text: lit ? caught.reduce((n, x) => n + x.list.length, 0) + " sightings" : "Not seen yet" })),
+        h("span", { class: "cnt" }, caught.length + " / " + models.length, h("span", { class: "bar" }, h("i", { style: "width:" + pct + "%" })))),
+      h("div", { class: "grid" }, sorted.map((mo) => modelCard(M, mo))));
+    det.addEventListener("toggle", () => { if (!norm($("#q").value)) det.open ? openMakes.add(M.make) : openMakes.delete(M.make); });
+    return det;
+  }));
+}
+function modelCard(M, mo) {
+  if (!mo.list.length) return h("div", { class: "mc un" }, h("div", { class: "ph" }, carIcon()), h("div", { class: "tx" }, h("span", { class: "n", text: "#???" }), h("b", { text: mo.model }), h("span", { class: "m", text: "Not seen yet" })));
+  const last = mo.list[mo.list.length - 1];
+  const ys = mo.list.flatMap((s) => [s.yearFrom, s.yearTo]).filter(Boolean);
+  const cols = [...new Set(mo.list.map((s) => safeHex(s.colorHex)))].slice(0, 6);
+  return h("button", { class: "mc", type: "button", onclick: () => openModel(M.make, mo.model) },
+    h("div", { class: "ph" }, last.photo ? h("img", { src: last.photo, alt: "", loading: "lazy" }) : carIcon()),
+    h("div", { class: "tx" }, h("span", { class: "n", text: pad(mo.no) }), h("b", { text: mo.model }),
+      h("span", { class: "m", text: "Seen " + mo.list.length + "× · " + (ys.length ? fmtYears(Math.min(...ys), Math.max(...ys)) : "year ?") }),
+      h("span", { class: "dots" }, cols.map((c) => h("span", { class: "dot", style: "background:" + c })))));
+}
+
+/* ---------- model detail ---------- */
+const dlg = $("#dlg");
+let dlgKey = null;
+function openModel(make, model) {
+  dlgKey = [make, model];
+  renderModel();
+  if (!dlg.open) dlg.showModal();
+}
+function renderModel(editId) {
+  if (!dlgKey) return;
+  const mo = lookup(dlgKey[0], dlgKey[1]);
+  if (!mo || !mo.list.length) { dlg.close(); return; }
+  const list = [...mo.list].sort((a, b) => b.createdAt - a.createdAt);
+  dlg.replaceChildren(
+    h("div", { class: "dh" },
+      h("div", {}, h("small", { text: pad(mo.no) + " · " + dlgKey[0] }), h("h3", { id: "dlgTitle", text: mo.model })),
+      h("button", { class: "btn sm", type: "button", style: "background:rgba(0,0,0,.25);color:#fff", text: "Close", onclick: () => dlg.close() })),
+    h("div", { class: "db" }, list.map((s) => s.id === editId ? editItem(s) : sightItem(s))));
+}
+function sightItem(s) {
+  const rows = [
+    ["Year", fmtYears(s.yearFrom, s.yearTo)],
+    ["Colour", h("span", {}, h("span", { class: "sw", style: "background:" + safeHex(s.colorHex) }), (s.colorName || "Unknown") + (s.paintName ? " · " + s.paintName : ""))],
+    s.trim ? ["Trim", s.trim] : null,
+    ["Body", s.bodyStyle === "suv" ? "SUV" : (s.bodyStyle || "other")[0].toUpperCase() + (s.bodyStyle || "other").slice(1)],
+    norm(s.make) === "tesla" ? ["Interior", h("span", {}, (s.interior && s.interior.color !== "Not visible" ? s.interior.color : "Not recorded") + (s.interior && s.interior.details ? " · " + s.interior.details : ""),
+      s.interiorPhoto ? h("img", { class: "inimg", src: s.interiorPhoto, alt: "Interior photo", style: "display:block" }) : null)] : null,
+    ["Spotted", new Date(s.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })],
+    s.clue ? ["Clue", s.clue] : null,
+  ].filter(Boolean);
+  return h("div", { class: "si" },
+    s.photo ? h("img", { src: s.photo, alt: s.make + " " + s.model }) : h("div", { class: "mc" }, h("div", { class: "ph" }, carIcon())),
+    h("div", {},
+      h("dl", {}, rows.map(([k, v]) => [h("dt", { text: k }), h("dd", {}, v)])),
+      h("div", { class: "acts" },
+        h("button", { class: "btn gh sm", type: "button", text: "Edit", onclick: () => renderModel(s.id) }),
+        h("button", { class: "btn gh sm", type: "button", text: "Delete", onclick: () => removeSighting(s) }))));
+}
+function editItem(s) {
+  const d = JSON.parse(JSON.stringify(s));
+  d.interior = d.interior || { visible: false, color: "Not visible", details: "" };
+  return h("div", { class: "si", style: "grid-template-columns:minmax(0,1fr)" },
+    entryForm(d, {
+      save: "Save changes",
+      onSave: async () => {
+        try { await store.put(d); dlgKey = [d.make, d.model]; renderModel(); toast("Saved."); }
+        catch { toast("Couldn't save. Try again."); }
+      },
+      onCancel: () => renderModel(),
+    }));
+}
+async function removeSighting(s) {
+  try {
+    await store.del(s.id);
+    toast("Deleted " + s.make + " " + s.model + ".", async () => { await store.put(s); });
+  } catch { toast("Couldn't delete. Try again."); }
+}
+
+/* ---------- toast, notes ---------- */
+let toastT;
+function toast(t, undo) {
+  const el = $("#toast"), b = $("#toastBtn");
+  $("#toastTx").textContent = t;
+  b.hidden = !undo;
+  b.onclick = undo ? async () => { el.hidden = true; await undo(); } : null;
+  el.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => (el.hidden = true), 6000);
+}
+function note(t) { $("#whereNote").textContent = t || (store ? store.where : ""); }
+
+/* ---------- settings ---------- */
+$("#saveKey").addEventListener("click", () => {
+  const v = $("#key").value.trim();
+  if (!v) return;
+  try { localStorage.setItem("autodex-key", v); } catch { toast("This browser won't store the key."); return; }
+  $("#key").value = ""; setPill(); toast("Key saved in this browser.");
+  if (pendingFile) onPhoto(pendingFile);
+});
+$("#forgetKey").addEventListener("click", () => { try { localStorage.removeItem("autodex-key"); } catch {} setPill(); toast("Key removed."); });
+$("#exportBtn").addEventListener("click", () => {
+  const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(sightings, null, 1)], { type: "application/json" })), download: "autodex-backup.json" });
+  document.body.append(a); a.click(); a.remove();
+});
+$("#importIn").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = "";
+  if (!f) return;
+  try {
+    const arr = JSON.parse(await f.text());
+    if (!Array.isArray(arr)) throw 0;
+    const have = new Set(sightings.map((s) => s.id));
+    let n = 0;
+    await storeReady;
+    for (const x of arr) {
+      if (!x || typeof x.make !== "string" || typeof x.model !== "string" || have.has(x.id)) continue;
+      const e = makeDraft({ ...x, isCar: true }, typeof x.photo === "string" && x.photo.startsWith("data:image/") ? x.photo : "");
+      e.id = typeof x.id === "string" && /^[\w.~:@+-]{1,60}$/.test(x.id) ? x.id : e.id;
+      e.createdAt = +x.createdAt || Date.now();
+      e.interiorPhoto = typeof x.interiorPhoto === "string" && x.interiorPhoto.startsWith("data:image/") ? x.interiorPhoto : "";
+      await store.put(e); n++;
+    }
+    toast("Imported " + n + " sighting" + (n === 1 ? "" : "s") + ".");
+  } catch { toast("That file isn't an Autodex backup."); }
+});
+let clearArmed = false;
+$("#clearBtn").addEventListener("click", async () => {
+  const b = $("#clearBtn");
+  if (!clearArmed) { clearArmed = true; b.textContent = "Tap again to delete everything"; setTimeout(() => { clearArmed = false; b.textContent = "Clear dex"; }, 4000); return; }
+  clearArmed = false; b.textContent = "Clear dex";
+  const all = [...sightings];
+  for (const s of all) await store.del(s.id);
+  toast("Dex cleared.");
+});
+
+/* ---------- wiring ---------- */
+$("#camIn").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; onPhoto(f); });
+$("#libIn").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; onPhoto(f); });
+const scanEl = document.querySelector(".scan");
+scanEl.addEventListener("dragover", (e) => { e.preventDefault(); });
+scanEl.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) onPhoto(f); });
+document.addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/")); if (f) onPhoto(f); });
+$("#q").addEventListener("input", renderDex);
+$("#show").addEventListener("change", renderDex);
+dlg.addEventListener("close", () => { dlgKey = null; });
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+renderDex();
+setPill();
+const brainReady = initBrain().then(setPill);
+storeReady = initStore().then((s) => {
+  store = s;
+  note();
+  store.subscribe((list) => {
+    sightings = Array.isArray(list) ? list.filter((x) => x && x.make && x.model) : [];
+    renderDex();
+    if (draft && $("#resHead")) $("#resHead").replaceChildren(headFor(draft));
+    if (dlg.open && !dlg.querySelector("form")) renderModel();
+  });
+});
+}
+</script>
+</body>
+</html>
