@@ -22,3 +22,16 @@ Turns sheet music into a song made only of your voice. Load a score, sing each i
 - **Song:** open a MusicXML file (`.musicxml`, `.xml`, `.mxl`) or a MIDI file (`.mid`), or type notes like `C4 D4 E4:2 R:1` with `---` between instruments. Most notation apps and MuseScore can export these. Photos and PDFs of sheet music are not read.
 - **Sing each instrument:** every part gets a row. Record gives a four-beat count-in, then shows the note to sing right now, the next one, and a live in-tune meter while a line moves across the score. The guide can play a click, the part's own notes and the other parts. Octave moves a part into your range.
 - **Collage:** a piano roll of the whole song, filled in part by part as you record. Play it, or save it as a WAV. A synth covers parts you haven't sung yet, each part has a volume, and "Voice timing" lines your takes up with the beat.
+
+## Flow Edit (`flow-edit/`)
+
+A remake of an "edit by Claude btw" motion-graphics edit, drawn entirely in code. A boot sequence types out CLAUDE while particles burst into a spark. On the drop it cuts every beat through 13 generative scenes: identity core, a reasoning lattice, a tiled torus, a code terminal, a constitutional dial, a spiral galaxy, a token stream, a flow field, an eval bar grid, safety rings, the model family, a dot-mesh surface and a convergence point. An end card closes it out. A timecode bar runs along the top and a HUD tinted per scene sits underneath. Open `flow-edit/index.html` in a browser, or watch the pre-rendered `flow-edit/flow-edit.mp4` (1080×1440, 10 s, motion-blurred).
+
+- **Motion:** every scene speed-ramps (fast in, slow out). The camera punches, shakes and rolls on each kick and bumps on the off-beats, and it pushes into the spark right before the drop.
+- **Transitions:** each cut has its own: radial zoom blur, whip pan, glitch slices, RGB split, an invert frame, and white flashes on the drop and the end card.
+
+- **Sound:** an original synth track at 109 BPM. The intro has typing ticks, a riser and a reverse cymbal, then a breath of silence before the drop. After that: a lead hook, a distorted 808, stereo hats, glitch zaps on glitch cuts, and a stutter into the end card. Or load your own song and set its BPM and the moment its drop hits, so the cuts land on your track.
+- **Caption:** change the text across the top, or clear it.
+- **Record:** restarts from the top and saves a video with the sound.
+- **Render:** `node flow-edit/render.cjs` renders frame-exact to MP4 with 6-sample motion blur (`--fast` skips the blur). Needs Playwright and ffmpeg.
+- Keys: `Space` play/pause, `H` hide controls, `←` `→` step one frame.
