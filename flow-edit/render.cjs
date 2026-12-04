@@ -1,6 +1,6 @@
-// Renders flow-edit/index.html to an MP4, frame by frame, with the built-in soundtrack.
-// Needs Node, Playwright (with Chromium) and ffmpeg.
-//   node flow-edit/render.cjs [out.mp4]
+// Renders flow-edit/index.html to an MP4, frame by frame, with the built-in soundtrack
+// and motion blur (6 sub-frames per frame). Needs Node, Playwright (with Chromium) and ffmpeg.
+//   node flow-edit/render.cjs [out.mp4] [--fast]     (--fast skips motion blur)
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -8,7 +8,8 @@ const os = require('os');
 const path = require('path');
 
 (async () => {
-  const out = path.resolve(process.argv[2] || path.join(__dirname, 'flow-edit.mp4'));
+  const args = process.argv.slice(2), blur = args.includes('--fast') ? 0 : 6;
+  const out = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(__dirname, 'flow-edit.mp4'));
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 900, height: 1100 } });
   page.on('pageerror', (e) => console.error('page error:', e.message));
@@ -30,7 +31,7 @@ const path = require('path');
 
   const frames = Math.round(duration * fps);
   for (let f = 0; f < frames; f++) {
-    const b64 = await page.evaluate((t) => { FlowEdit.renderFrame(t); return FlowEdit.canvas.toDataURL('image/png').slice(22); }, f / fps);
+    const b64 = await page.evaluate(([t, b]) => { FlowEdit.renderFrame(t, b); return FlowEdit.canvas.toDataURL('image/png').slice(22); }, [f / fps, blur]);
     if (!ff.stdin.write(Buffer.from(b64, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
     if (f % 30 === 0) process.stdout.write(`\rframe ${f + 1}/${frames}`);
   }
