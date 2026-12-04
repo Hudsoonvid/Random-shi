@@ -35,3 +35,13 @@ A remake of an "edit by Claude btw" motion-graphics edit, drawn entirely in code
 - **Record:** restarts from the top and saves a video with the sound.
 - **Render:** `node flow-edit/render.cjs` renders frame-exact to MP4 with 6-sample motion blur (`--fast` skips the blur). Needs Playwright and ffmpeg.
 - Keys: `Space` play/pause, `H` hide controls, `←` `→` step one frame.
+
+## Autodex (`car-dex/`)
+
+A car-spotting dex. Take or pick a photo of a car and Claude Haiku 5.5 names the make, model, trim, model-year range, colour (with the maker's paint name when it can tell) and body style, then files it in your dex. Open `car-dex/index.html` in a browser.
+
+- **Dex:** every manufacturer, with its models underneath. About 45 makes and 330 models ship as a starter catalog and show as "not seen yet" until you catch one. Anything else you catch gets added. Each model gets a dex number in the order you first caught it, shows your photos, the years and colours you've seen, and a completion bar per make.
+- **Sightings:** tap a model to see every sighting with its photo, year, colour, trim and date. Edit anything Haiku got wrong, or delete (with undo).
+- **Tesla interiors:** for a Tesla, Autodex records the interior (all black, black and white, cream) and a short note on seats, trim and wheel or yoke. Add an interior photo and Haiku fills it in.
+- **Claude access:** opened as a plain file, it asks for an Anthropic API key (Settings, kept in that browser only) and calls the API directly with the official JS SDK. Published as a claude.ai artifact, it uses the viewer's own Claude account instead, with no key.
+- **Saving:** as a plain file, the dex lives in the browser (IndexedDB), with Export/Import backup. As an artifact, it's saved to your Claude account, private to you.
