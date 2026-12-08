@@ -1,0 +1,4 @@
+server/.env
+server/data/
+server/node_modules/
+server/gist-id.txt
