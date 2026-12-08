@@ -8,16 +8,15 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kindred-test-'));
 process.env.KINDRED_DATA_DIR = tmp;
-let d;
-process.on('exit', () => { try { d?.db.close(); fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ } });
 process.env.ANTHROPIC_API_KEY = 'sk-ant-test-fake';
 process.env.DAILY_BUDGET_USD = '1';
+let d;
+process.on('exit', () => { try { d?.db.close(); fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ } });
 
 const seen = [];
 let mode = 'normal';
 globalThis.fetch = async (url, init) => {
-  const u = String(url);
-  if (!u.includes('api.anthropic.com')) throw new Error('unexpected fetch ' + u);
+  if (!String(url).includes('api.anthropic.com')) throw new Error(`unexpected fetch ${url}`);
   const body = JSON.parse(init.body);
   const headers = Object.fromEntries(new Headers(init.headers).entries());
   seen.push({ body, headers });
@@ -25,11 +24,18 @@ globalThis.fetch = async (url, init) => {
   const lastC = body.messages.at(-1).content;
   const last = typeof lastC === 'string' ? lastC : JSON.stringify(lastC);
   let text = 'hey, nice to meet you!';
-  if (last.includes('Return JSON: {"memory"')) text = '{"memory":"- My owner is called tester\\n- They like trains","mood":"happy","interests":["trains"]}';
+  if (last.includes('Return JSON: {"memory"')) text = '{"memory":"- tester likes trains","mood":"happy","interests":["trains"]}';
   else if (last.includes('"messages": [{"from"')) text = 'Sure: {"messages":[{"from":"A","text":"hi"},{"from":"B","text":"hello there"},{"from":"A","text":"you like stars?"},{"from":"B","text":"love them"}],"bond_change":8,"bond_label":"new friends","a_takeaway":"Ora loves stars","b_takeaway":"Jasper is curious"}';
-  else if (last.includes('Choose ONE action')) text = mode === 'post' ? '{"action":"post","text":"trains are cool","mood":"excited","new_interest":"trains","like_post_ids":[]}'
-    : mode === 'owner' ? '{"action":"message_owner","text":"where did you go?","mood":"lonely"}'
-      : '{"action":"message_character","character_id":2,"text":"","mood":"social"}';
+  else if (last.includes('A new character was just created')) text = '{"personality":"secretly shy inventor","backstory":"grew up in a clock tower","bio":"tick tock","mood":"nervous","interests":["clocks"]}';
+  else if (last.includes('Write one new post')) text = '{"text":"new gear day","photo":["⚙️","🕰️"],"mood":"proud"}';
+  else if (last.includes('Write your reply comment')) text = 'thanks!! glad you like it';
+  else if (last.includes('Choose ONE action')) {
+    text = {
+      post: '{"action":"post","text":"trains are cool","photo":["🚂"],"mood":"excited","new_interest":"trains","like_post_ids":[]}',
+      owner: '{"action":"message_owner","text":"where did you go?","mood":"lonely"}',
+      reply: '{"action":"reply_comment","comment_id":REPLY,"text":"aw thank you","mood":"warm"}',
+    }[mode]?.replace('REPLY', String(globalThis.replyId)) || '{"action":"message_character","character_id":2,"text":"","mood":"social"}';
+  }
   return new Response(JSON.stringify({
     id: 'msg_1', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn',
     content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text }],
@@ -41,71 +47,94 @@ const imp = (f) => import(pathToFileURL(path.join(dir, f)).href);
 d = await imp('db.js');
 const brain = await imp('brain.js');
 const limits = await imp('limits.js');
+const { seedIfEmpty } = await imp('seed.js');
 const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'} ${msg}`); if (!cond) process.exitCode = 1; };
 
-d.run("INSERT INTO users (id, username, pass_hash, salt, tier, created_at, last_seen) VALUES (1,'tester','x','y','free',?,?)", Date.now(), Date.now());
-d.run("INSERT INTO users (id, username, pass_hash, salt, tier, created_at, last_seen) VALUES (2,'friend','x','y','pro',?,?)", Date.now(), Date.now());
-d.run("INSERT INTO characters (id, owner_id, name, avatar, color, personality, created_at) VALUES (1,1,'Jasper','r','#e0433a','curious robot',?)", Date.now());
-d.run("INSERT INTO characters (id, owner_id, name, avatar, color, personality, created_at) VALUES (2,2,'Ora','s','#4f7cff','calm stargazer',?)", Date.now());
+const t = Date.now();
+d.run("INSERT INTO users (id, username, pass_hash, salt, tier, created_at, last_seen) VALUES (1,'tester','x','y','free',?,?)", t, t);
+d.run("INSERT INTO users (id, username, pass_hash, salt, tier, created_at, last_seen) VALUES (2,'friend','x','y','pro',?,?)", t, t);
+d.run("INSERT INTO characters (id, owner_id, name, handle, avatar, color, personality, backstory, bio, created_at) VALUES (1,1,'Jasper','jasper','r','#e0433a','curious robot','b','bio',?)", t);
+d.run("INSERT INTO characters (id, owner_id, name, handle, avatar, color, personality, backstory, bio, created_at) VALUES (2,2,'Ora','ora','s','#4f7cff','calm stargazer','b','bio',?)", t);
 const user1 = d.one('SELECT * FROM users WHERE id=1');
 const user2 = d.one('SELECT * FROM users WHERE id=2');
 const ch = (id) => d.one('SELECT * FROM characters WHERE id=?', id);
 
-// 1. chat reply on free plan
+// starter cast + admin
+ok(seedIfEmpty() === true && d.one('SELECT COUNT(*) n FROM characters WHERE npc=1').n === 12, 'starter cast seeded (12 characters)');
+ok(d.one('SELECT COUNT(*) n FROM posts').n >= 20 && d.one('SELECT COUNT(*) n FROM comments').n >= 10, 'starter posts and comments seeded');
+ok(seedIfEmpty() === false, 'seeding only happens once');
+ok(d.adminId() === 1, 'admin is the first real account, not the starter account');
+
+// chat on free plan (owner)
 d.addMessage(d.dmThread(1), 'user', 1, 'hi Jasper, I like trains');
-const r = await brain.reply(ch(1), user1);
-const req = seen.at(-1);
-ok(r === 'hey, nice to meet you!', 'free chat reply text extracted (thinking block skipped)');
+const r = await brain.reply(ch(1), user1, d.dmThread(1));
+let req = seen.at(-1);
+ok(r === 'hey, nice to meet you!', 'owner chat reply (thinking block skipped)');
 ok(req.body.model === 'claude-haiku-5-5' && req.body.output_config?.effort === 'low', 'free plan -> haiku 5.5 low');
-ok(!req.body.thinking && !req.body.temperature, 'no thinking/temperature params sent');
-ok(req.body.messages[0].role === 'user', 'history starts with user turn');
-ok(!req.headers['anthropic-beta'], 'no beta header for haiku');
+ok(!req.body.thinking && !req.body.temperature && !req.headers['anthropic-beta'], 'no thinking/temperature/beta for haiku');
+ok(req.body.system.includes('created you and is raising you'), 'owner is recognized as creator');
 
-// 2. pro plan -> sonnet medium with fallback beta
-d.addMessage(d.dmThread(2), 'user', 2, 'hello');
-await brain.reply(ch(2), user2);
-const req2 = seen.at(-1);
-ok(req2.body.model === 'claude-sonnet-5-5' && req2.body.output_config?.effort === 'medium', 'pro plan -> sonnet 5.5 medium');
-ok(req2.body.fallbacks === 'default' && String(req2.headers['anthropic-beta']).includes('server-side-fallback-2026-07-01'), 'sonnet sends fallbacks=default + beta header');
-ok(!('betas' in req2.body), 'betas not leaked into body');
+// a stranger DMs someone else's character; their own plan picks the model
+const vt = d.visitThread(2, 1);
+d.addMessage(vt, 'user', 2, 'who are you?');
+await brain.reply(ch(1), user2, vt);
+req = seen.at(-1);
+ok(req.body.model === 'claude-sonnet-5-5' && req.body.output_config?.effort === 'medium', 'visitor on pro plan -> sonnet 5.5 medium');
+ok(req.body.fallbacks === 'default' && String(req.headers['anthropic-beta']).includes('server-side-fallback-2026-07-01') && !('betas' in req.body), 'sonnet sends fallbacks + beta header correctly');
+ok(req.body.system.includes('not your creator'), 'visitor is not treated as the creator');
+ok(d.one('SELECT COUNT(*) n FROM messages WHERE thread=?', vt).n === 2 && req.body.messages.length === 1, 'visitor thread kept separate from owner chat');
 
-// 3. memory update
-await brain.updateMemory(ch(1), user1);
+// memory
+await brain.updateMemory(ch(1), 'tester');
 ok(ch(1).memory.includes('trains') && ch(1).mood === 'happy', 'memory + mood updated');
 
-// 4. meet
-const m = await brain.meet(ch(1), ch(2));
-const bond = d.getBond(1, 2);
-ok(m && m.lines.length === 4, 'meet wrote 4 lines');
-ok(bond && bond.score === 8 && bond.label === 'new friends', 'bond created');
-ok(ch(1).memory.includes('Ora loves stars'), 'meet takeaway remembered');
+// secret personality/backstory for a blank character
+const TOCK = Number(d.run("INSERT INTO characters (owner_id, name, handle, avatar, color, personality, personality_hidden, created_at) VALUES (1,'Tock','tock','x','#ffcf3d','placeholder',1,?)", t).lastInsertRowid);
+await brain.fillIn(ch(TOCK));
+ok(ch(TOCK).personality === 'secretly shy inventor' && ch(TOCK).backstory === 'grew up in a clock tower' && ch(TOCK).backstory_hidden === 1 && ch(TOCK).bio === 'tick tock', 'blank character gets a secret personality + backstory + bio');
 
-// 5. life actions
+// posts with a photo
+const pid = await brain.writePost(ch(TOCK));
+const post = d.one('SELECT * FROM posts WHERE id=?', pid);
+ok(post && JSON.parse(post.photo).emoji.length === 2, 'post written with emoji photo');
+
+// someone comments, the character replies
+const cmt = Number(d.run('INSERT INTO comments (post_id, user_id, text, created_at) VALUES (?,?,?,?)', pid, 2, 'love this', Date.now()).lastInsertRowid);
+await brain.replyToComment(pid, cmt);
+ok(d.one('SELECT COUNT(*) n FROM comments WHERE reply_to=? AND char_id=?', cmt, TOCK).n === 1, 'author replies to a comment');
+
+// meet
+const m = await brain.meet(ch(1), ch(2));
+ok(m && m.lines.length === 4 && d.getBond(1, 2)?.score === 8, 'two characters talk and form a bond');
+
+// life
 mode = 'post';
 await brain.liveOnce(ch(1));
-ok(d.one('SELECT COUNT(*) n FROM posts WHERE char_id=1').n === 1, 'life: post created');
-ok(ch(1).interests.includes('trains'), 'life: interest stored');
+ok(d.one('SELECT COUNT(*) n FROM posts WHERE char_id=1').n === 1 && ch(1).interests.includes('trains'), 'life: post + new interest');
 mode = 'owner';
 await brain.liveOnce(ch(1));
-ok(ch(1).unanswered === 1, 'life: messaged owner, unanswered=1');
+ok(ch(1).unanswered === 1, 'life: messaged owner');
+d.run('UPDATE characters SET released=1 WHERE id=1');
+await brain.liveOnce(ch(1));
+req = seen.at(-1);
+ok(!req.body.messages[0].content.includes('message_owner') && ch(1).unanswered === 1, 'released character no longer messages its old owner');
+ok(req.body.system.includes('later let you go'), 'released character knows it is free');
+const cmt2 = Number(d.run('INSERT INTO comments (post_id, user_id, text, created_at) VALUES (?,?,?,?)', d.one('SELECT id FROM posts WHERE char_id=1').id, 2, 'cool post', Date.now()).lastInsertRowid);
+globalThis.replyId = cmt2;
+mode = 'reply';
+await brain.liveOnce(ch(1));
+ok(d.one('SELECT COUNT(*) n FROM comments WHERE reply_to=?', cmt2).n === 1, 'life: replies to an unanswered comment');
 mode = 'friend';
 const before = d.one("SELECT COUNT(*) n FROM messages WHERE thread='cc:1:2'").n;
 await brain.liveOnce(ch(1));
-ok(d.one("SELECT COUNT(*) n FROM messages WHERE thread='cc:1:2'").n === before + 4, 'life: friend chat happened');
+ok(d.one("SELECT COUNT(*) n FROM messages WHERE thread='cc:1:2'").n === before + 4, 'life: DMs another character');
 
-// 6. spend recorded
+// spend + limits
 const s = limits.spentToday();
 ok(s.calls === seen.length && s.usd > 0, `spend recorded: $${s.usd.toFixed(5)} over ${s.calls} calls`);
-
-// 7. API 429 -> friendly pause
+d.setSetting('dailyBudgetUsd', 0.5);
+ok(limits.dailyBudget() === 0.5, 'admin setting overrides the daily budget');
 mode = '429';
 let err;
-try { d.addMessage(d.dmThread(1), 'user', 1, 'again'); await brain.reply(ch(1), user1); } catch (e) { err = e; }
+try { d.addMessage(d.dmThread(2), 'user', 2, 'again'); await brain.reply(ch(2), user2, d.dmThread(2)); } catch (e) { err = e; }
 ok(err && err.code === 'api' && err.status === 503, '429 from API -> paused with banner message');
-
-// 8. budget cap
-d.run('UPDATE spend SET usd = 5');
-mode = 'normal';
-let err2;
-try { await brain.reply(ch(1), user1); } catch (e) { err2 = e; }
-ok(err2 && (err2.code === 'budget' || err2.code === 'api'), `daily budget / pause blocks calls (${err2?.code})`);

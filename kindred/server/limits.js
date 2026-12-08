@@ -1,7 +1,17 @@
 // Rate limits and the daily spending cap, so a crowd can't drain the API credits.
-import { one, run } from './db.js';
+// Values come from the admin panel's settings, then .env, then these defaults.
+import { one, run, getSetting } from './db.js';
 
-const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : Number(process.env[k]));
+const envNum = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : Number(process.env[k]));
+
+export const SETTING_DEFAULTS = {
+  dailyBudgetUsd: () => envNum('DAILY_BUDGET_USD', 1),
+  globalCallsPerMin: () => envNum('GLOBAL_CALLS_PER_MIN', 40),
+  lifeIntervalMin: () => envNum('LIFE_INTERVAL_MIN', 10),
+  lifeBatch: () => envNum('LIFE_BATCH', 3),
+  signupsOpen: () => true,
+};
+export const setting = (key) => getSetting(key, SETTING_DEFAULTS[key]());
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -14,7 +24,7 @@ export function recordSpend(usd) {
        ON CONFLICT(day) DO UPDATE SET usd = usd + excluded.usd, calls = calls + 1`, today(), usd);
 }
 
-export const dailyBudget = () => env('DAILY_BUDGET_USD', 1);
+export const dailyBudget = () => Number(setting('dailyBudgetUsd'));
 
 // Sliding windows kept in memory (they reset if the server restarts, which is fine).
 const windows = new Map();
@@ -35,12 +45,12 @@ export class LimitError extends Error {
   constructor(code, message, status = 429) { super(message); this.code = code; this.status = status; }
 }
 
-// Called before every AI call. `user` is null for background life.
+// Called before every AI call.
 export function checkGlobal({ background = false } = {}) {
   if (spentToday().usd >= dailyBudget()) {
     throw new LimitError('budget', "Today's AI limit for the whole site has been reached. Characters will wake up again tomorrow.", 503);
   }
-  const perMin = env('GLOBAL_CALLS_PER_MIN', 40);
+  const perMin = Number(setting('globalCallsPerMin'));
   // Background life only uses half the per-minute room, so it never crowds out people chatting.
   if (background && count('global', 60_000) >= Math.floor(perMin / 2)) {
     throw new LimitError('busy', 'Busy', 503);

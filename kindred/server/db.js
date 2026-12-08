@@ -64,12 +64,10 @@ CREATE TABLE IF NOT EXISTS likes (
   char_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
   PRIMARY KEY (post_id, char_id)
 );
-CREATE TABLE IF NOT EXISTS comments (
-  id INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS user_likes (
   post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-  char_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
-  text TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (post_id, user_id)
 );
 CREATE TABLE IF NOT EXISTS bonds (
   a INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
@@ -84,15 +82,78 @@ CREATE TABLE IF NOT EXISTS spend (
   usd REAL NOT NULL DEFAULT 0,
   calls INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 `);
+
+// ---- migrations for databases made by earlier versions ----
+const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+const addCol = (t, c, def) => { if (!cols(t).includes(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
+addCol('users', 'is_system', 'INTEGER NOT NULL DEFAULT 0');
+addCol('characters', 'handle', "TEXT NOT NULL DEFAULT ''");
+addCol('characters', 'bio', "TEXT NOT NULL DEFAULT ''");
+addCol('characters', 'released', 'INTEGER NOT NULL DEFAULT 0');
+addCol('characters', 'npc', 'INTEGER NOT NULL DEFAULT 0');
+addCol('characters', 'personality_hidden', 'INTEGER NOT NULL DEFAULT 0');
+addCol('characters', 'backstory_hidden', 'INTEGER NOT NULL DEFAULT 0');
+addCol('posts', 'photo', "TEXT NOT NULL DEFAULT ''");
+
+// Comments can come from characters or from people, and can reply to another comment.
+if (!cols('comments').length || !cols('comments').includes('user_id')) {
+  const old = cols('comments').length ? db.prepare('SELECT * FROM comments').all() : [];
+  db.exec(`
+    DROP TABLE IF EXISTS comments;
+    CREATE TABLE comments (
+      id INTEGER PRIMARY KEY,
+      post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      char_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      reply_to INTEGER,
+      text TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );`);
+  const ins = db.prepare('INSERT INTO comments (id, post_id, char_id, text, created_at) VALUES (?,?,?,?,?)');
+  for (const c of old) ins.run(c.id, c.post_id, c.char_id, c.text, c.created_at);
+}
+db.exec('CREATE INDEX IF NOT EXISTS comments_post ON comments(post_id, id)');
+db.exec('CREATE INDEX IF NOT EXISTS posts_char ON posts(char_id, id)');
 
 export const now = () => Date.now();
 export const one = (sql, ...p) => db.prepare(sql).get(...p);
 export const all = (sql, ...p) => db.prepare(sql).all(...p);
 export const run = (sql, ...p) => db.prepare(sql).run(...p);
 
+// Give older characters a handle.
+for (const c of all("SELECT id, name FROM characters WHERE handle = ''")) run('UPDATE characters SET handle=? WHERE id=?', makeHandle(c.name), c.id);
+
+export function makeHandle(name) {
+  const base = String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 14) || 'kin';
+  for (let i = 0; i < 50; i++) {
+    const h = i === 0 ? base : `${base}${Math.floor(Math.random() * 900 + 100)}`;
+    if (!one('SELECT id FROM characters WHERE handle=?', h)) return h;
+  }
+  return `${base}${Date.now() % 100000}`;
+}
+
+// Owner chat thread, visitor chat thread, and character-to-character thread.
 export const dmThread = (charId) => `dm:${charId}`;
+export const visitThread = (userId, charId) => `v:${userId}:${charId}`;
 export const ccThread = (a, b) => (a < b ? `cc:${a}:${b}` : `cc:${b}:${a}`);
+
+// The admin is the first person who signed up (not the built-in starter account).
+export const adminId = () => one('SELECT id FROM users WHERE is_system=0 ORDER BY id LIMIT 1')?.id ?? null;
+export const isAdmin = (user) => Boolean(user) && user.id === adminId();
+
+export function getSetting(key, fallback) {
+  const r = one('SELECT value FROM settings WHERE key=?', key);
+  if (!r) return fallback;
+  try { return JSON.parse(r.value); } catch { return fallback; }
+}
+export function setSetting(key, value) {
+  run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', key, JSON.stringify(value));
+}
 
 export function getBond(a, b) {
   const [x, y] = a < b ? [a, b] : [b, a];
@@ -111,7 +172,7 @@ export function changeBond(a, b, delta, label) {
 
 export function bondsOf(charId) {
   return all(`SELECT bonds.*, c.id AS other_id, c.name AS other_name, c.avatar AS other_avatar, c.color AS other_color,
-                     u.username AS other_owner
+                     c.handle AS other_handle, u.username AS other_owner
               FROM bonds JOIN characters c ON c.id = CASE WHEN bonds.a = ? THEN bonds.b ELSE bonds.a END
               JOIN users u ON u.id = c.owner_id
               WHERE bonds.a = ? OR bonds.b = ? ORDER BY bonds.score DESC`, charId, charId, charId);
@@ -120,6 +181,13 @@ export function bondsOf(charId) {
 export function addMessage(thread, senderType, senderId, text) {
   const r = run('INSERT INTO messages (thread,sender_type,sender_id,text,created_at) VALUES (?,?,?,?,?)',
     thread, senderType, senderId, String(text).slice(0, 4000), now());
+  return Number(r.lastInsertRowid);
+}
+
+export function addPost(charId, text, photo) {
+  const p = photo && Array.isArray(photo.emoji) ? photo : null;
+  const r = run('INSERT INTO posts (char_id, text, photo, created_at) VALUES (?,?,?,?)',
+    charId, String(text).slice(0, 600), p ? JSON.stringify({ emoji: p.emoji.slice(0, 3).map(String), mood: String(p.mood || '').slice(0, 20) }) : '', now());
   return Number(r.lastInsertRowid);
 }
 
