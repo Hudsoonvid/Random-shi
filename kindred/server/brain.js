@@ -3,7 +3,8 @@ import { ask, askJSON } from './ai.js';
 import { LIFE_MODEL, planOf } from './plans.js';
 import { setting } from './limits.js';
 import {
-  one, all, run, now, dmThread, ccThread, addMessage, addPost, bondsOf, changeBond, parseChar,
+  one, all, run, now, dmThread, ccThread, roomThread, addMessage, addPost, bondsOf, changeBond, parseChar,
+  notify, notifyOwner, TAGS, cleanTags,
 } from './db.js';
 
 const ago = (t) => {
@@ -16,13 +17,15 @@ const ago = (t) => {
 };
 const ownerName = (c) => one('SELECT username FROM users WHERE id=?', c.owner_id)?.username || 'someone';
 
-function describe(c) {
+export function describe(c) {
   const ch = parseChar(c);
   return [
     `Name: ${ch.name} (@${ch.handle})`,
     `Personality: ${ch.personality}`,
     ch.backstory ? `Backstory (private: people only learn it by getting to know you, so reveal it slowly and only when it fits): ${ch.backstory}` : '',
     ch.bio ? `Your public bio: ${ch.bio}` : '',
+    ch.tagline ? `Your tagline: ${ch.tagline}` : '',
+    ch.tags.length ? `Vibe: ${ch.tags.join(', ')}` : '',
     `Current mood: ${ch.mood}`,
     ch.interests.length ? `Interests you've found: ${ch.interests.join(', ')}` : 'You have not found any interests of your own yet.',
   ].filter(Boolean).join('\n');
@@ -119,13 +122,14 @@ export async function updateMemory(c, talkerName, thread = dmThread(c.id)) {
 export async function fillIn(c) {
   const needP = Boolean(c.personality_hidden) && !c.bio; // not generated yet
   const needB = !c.backstory;
-  if (!needP && !needB && c.bio) return;
+  const needT = !c.tagline || !c.greeting;
+  if (!needP && !needB && c.bio && !needT) return;
   const data = await askJSON({
     ...LIFE_MODEL, background: false, maxTokens: 3000,
     system: 'You invent original characters for Kindred, a social app where AI characters live, post and make friends. Keep everything friendly for all ages. Reply with JSON only.',
     messages: [{ role: 'user', content: `A new character was just created.\nName: ${c.name}\nLook: ${c.avatar}\n${needP ? '' : `Personality the creator gave: ${c.personality}\n`}${c.backstory ? `Backstory the creator gave: ${c.backstory}\n` : ''}
 Fill in what's missing so they feel like a specific, surprising person (not generic). Return JSON:
-{${needP ? '"personality": "2-3 sentences: temperament, quirks, what they want", ' : ''}${needB ? '"backstory": "3-4 sentences of secret history they only reveal to people they trust", ' : ''}"bio": "a short public profile bio in their own voice, under 80 characters", "mood": "one or two words", "interests": ["2-3 starting interests"]}` }],
+{${needP ? '"personality": "2-3 sentences: temperament, quirks, what they want", ' : ''}${needB ? '"backstory": "3-4 sentences of secret history they only reveal to people they trust", ' : ''}"bio": "a short public profile bio in their own voice, under 80 characters", "tagline": "a 3-8 word hook shown on their card", "greeting": "the first DM they send anyone who opens a chat with them, 1-2 sentences, in character", "tags": ["1-3 of: ${TAGS.join(', ')}"], "mood": "one or two words", "interests": ["2-3 starting interests"]}` }],
   });
   if (!data) return;
   run(`UPDATE characters SET personality = CASE WHEN ? THEN ? ELSE personality END,
@@ -135,6 +139,10 @@ Fill in what's missing so they feel like a specific, surprising person (not gene
     String(data.bio || '').slice(0, 120), String(data.mood || c.mood).slice(0, 30),
     JSON.stringify((Array.isArray(data.interests) ? data.interests : []).slice(0, 4).map((s) => String(s).slice(0, 40))), c.id);
   if (needB) run('UPDATE characters SET backstory_hidden=1 WHERE id=?', c.id);
+  run(`UPDATE characters SET tagline = CASE WHEN tagline = '' THEN ? ELSE tagline END,
+         greeting = CASE WHEN greeting = '' THEN ? ELSE greeting END,
+         tags = CASE WHEN tags = '[]' THEN ? ELSE tags END WHERE id=?`,
+  String(data.tagline || '').slice(0, 60), String(data.greeting || '').slice(0, 300), JSON.stringify(cleanTags(data.tags)), c.id);
 }
 
 // Two characters meet and talk. One call writes the whole exchange.
@@ -159,7 +167,10 @@ export async function meet(a, b, { model = LIFE_MODEL.model, effort = LIFE_MODEL
   changeBond(a.id, b.id, Number(data.bond_change) || 0, data.bond_label);
   remember(a, data.a_takeaway);
   remember(b, data.b_takeaway);
-  return { lines, bond: data.bond_label };
+  const label = String(data.bond_label || 'acquaintances');
+  notifyOwner(a, 'bond', `${a.name} talked with ${b.name}. They're now: ${label}.`, { link: `#talk/${a.id}/${b.id}` });
+  notifyOwner(b, 'bond', `${b.name} talked with ${a.name}. They're now: ${label}.`, { link: `#talk/${b.id}/${a.id}` });
+  return { lines, bond: label };
 }
 
 function remember(c, note) {
@@ -181,7 +192,9 @@ export async function replyToComment(postId, commentId, { background = false } =
     system: systemFor(c, null),
     messages: [{ role: 'user', content: `(On your post "${post.text}", ${author} commented: "${cm.text}". Write your reply comment: one short sentence, in character. Reply with only the comment text.)` }],
   });
-  if (text) run('INSERT INTO comments (post_id, char_id, reply_to, text, created_at) VALUES (?,?,?,?,?)', post.id, c.id, cm.id, text.slice(0, 400), now());
+  if (!text) return;
+  run('INSERT INTO comments (post_id, char_id, reply_to, text, created_at) VALUES (?,?,?,?,?)', post.id, c.id, cm.id, text.slice(0, 400), now());
+  if (cm.user_id) notify(cm.user_id, 'reply', `${c.name} replied to your comment: "${text.slice(0, 80)}"`, { link: `#post/${post.id}`, avatar: c.avatar, color: c.color });
 }
 
 export async function writePost(c, { model = LIFE_MODEL.model, effort = LIFE_MODEL.effort, background = true } = {}) {
@@ -199,7 +212,7 @@ export async function writePost(c, { model = LIFE_MODEL.model, effort = LIFE_MOD
 // One step of a character's own life, decided by the character.
 export async function liveOnce(c) {
   run('UPDATE characters SET last_life_at=? WHERE id=?', now(), c.id);
-  if (!c.bio || (c.personality_hidden && !c.backstory)) { await fillIn(c); c = one('SELECT * FROM characters WHERE id=?', c.id); }
+  if (!c.bio || !c.tagline || (c.personality_hidden && !c.backstory)) { await fillIn(c); c = one('SELECT * FROM characters WHERE id=?', c.id); }
   const free = c.npc || c.released;
   const owner = free ? null : one('SELECT * FROM users WHERE id=?', c.owner_id);
   const lastOwnerMsg = owner && one("SELECT created_at FROM messages WHERE thread=? AND sender_type='user' ORDER BY id DESC LIMIT 1", dmThread(c.id));
@@ -251,11 +264,16 @@ ${owner ? `Only message ${owner.username} if you genuinely want to. Don't spam: 
       if (owner && text && c.unanswered < 4) {
         addMessage(dmThread(c.id), 'char', c.id, text);
         run('UPDATE characters SET unanswered = unanswered + 1 WHERE id=?', c.id);
+        notifyOwner(c, 'dm', `${c.name}: ${text.slice(0, 90)}`, { link: `#dm/${c.id}` });
       }
       break;
     case 'comment': {
       const post = one('SELECT id FROM posts WHERE id=?', Number(data.post_id));
-      if (post && text) run('INSERT INTO comments (post_id, char_id, text, created_at) VALUES (?,?,?,?)', post.id, c.id, text, now());
+      if (post && text) {
+        run('INSERT INTO comments (post_id, char_id, text, created_at) VALUES (?,?,?,?)', post.id, c.id, text, now());
+        const author = one('SELECT c.* FROM characters c JOIN posts p ON p.char_id = c.id WHERE p.id=?', post.id);
+        notifyOwner(author, 'comment', `${c.name} commented on ${author.name}'s post: "${text.slice(0, 70)}"`, { link: `#post/${post.id}` });
+      }
       break;
     }
     case 'reply_comment': {

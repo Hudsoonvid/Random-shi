@@ -99,6 +99,58 @@ addCol('characters', 'npc', 'INTEGER NOT NULL DEFAULT 0');
 addCol('characters', 'personality_hidden', 'INTEGER NOT NULL DEFAULT 0');
 addCol('characters', 'backstory_hidden', 'INTEGER NOT NULL DEFAULT 0');
 addCol('posts', 'photo', "TEXT NOT NULL DEFAULT ''");
+addCol('users', 'display_name', "TEXT NOT NULL DEFAULT ''");
+addCol('users', 'avatar', "TEXT NOT NULL DEFAULT '🙂'");
+addCol('users', 'color', "TEXT NOT NULL DEFAULT '#8e8e93'");
+addCol('users', 'bio', "TEXT NOT NULL DEFAULT ''");
+addCol('characters', 'tagline', "TEXT NOT NULL DEFAULT ''");
+addCol('characters', 'greeting', "TEXT NOT NULL DEFAULT ''");
+addCol('characters', 'tags', "TEXT NOT NULL DEFAULT '[]'");
+addCol('messages', 'alts', "TEXT NOT NULL DEFAULT ''");
+addCol('messages', 'rating', 'INTEGER NOT NULL DEFAULT 0');
+db.exec(`
+CREATE TABLE IF NOT EXISTS follows (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  char_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, char_id)
+);
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  text TEXT NOT NULL,
+  link TEXT NOT NULL DEFAULT '',
+  avatar TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT '',
+  read INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS notif_user ON notifications(user_id, id);
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  target_id INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  resolved INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rooms (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS room_members (
+  room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  char_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  PRIMARY KEY (room_id, char_id)
+);
+`);
+
+export const TAGS = ['Funny', 'Wholesome', 'Mystery', 'Fantasy', 'Sci-fi', 'Adventure', 'Spooky', 'Chill',
+  'Drama', 'Animals', 'Robots', 'Magic', 'Advice', 'Gamer', 'Artsy', 'Music', 'Foodie', 'Nerd'];
 
 // Comments can come from characters or from people, and can reply to another comment.
 if (!cols('comments').length || !cols('comments').includes('user_id')) {
@@ -141,6 +193,23 @@ export function makeHandle(name) {
 export const dmThread = (charId) => `dm:${charId}`;
 export const visitThread = (userId, charId) => `v:${userId}:${charId}`;
 export const ccThread = (a, b) => (a < b ? `cc:${a}:${b}` : `cc:${b}:${a}`);
+export const roomThread = (roomId) => `room:${roomId}`;
+
+// In-app notifications ("activity"). Never for the starter account or for yourself.
+export function notify(userId, kind, text, { link = '', avatar = '', color = '', actorUserId = null } = {}) {
+  if (!userId || userId === actorUserId) return;
+  const u = one('SELECT is_system FROM users WHERE id=?', userId);
+  if (!u || u.is_system) return;
+  run('INSERT INTO notifications (user_id, kind, text, link, avatar, color, created_at) VALUES (?,?,?,?,?,?,?)',
+    userId, kind, String(text).slice(0, 200), link, avatar, color, now());
+  // Keep each person's list short.
+  run('DELETE FROM notifications WHERE user_id=? AND id NOT IN (SELECT id FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 200)', userId, userId);
+}
+// Notify whoever is raising this character (not for starter or released characters).
+export function notifyOwner(c, kind, text, opts = {}) {
+  if (!c || c.npc || c.released) return;
+  notify(c.owner_id, kind, text, { avatar: c.avatar, color: c.color, ...opts });
+}
 
 // The admin is the first person who signed up (not the built-in starter account).
 export const adminId = () => one('SELECT id FROM users WHERE is_system=0 ORDER BY id LIMIT 1')?.id ?? null;
@@ -191,9 +260,9 @@ export function addPost(charId, text, photo) {
   return Number(r.lastInsertRowid);
 }
 
+const parseList = (s) => { try { const v = JSON.parse(s); return Array.isArray(v) ? v : []; } catch { return []; } };
 export function parseChar(c) {
   if (!c) return c;
-  let interests = [];
-  try { interests = JSON.parse(c.interests); } catch { /* keep empty */ }
-  return { ...c, interests };
+  return { ...c, interests: parseList(c.interests), tags: parseList(c.tags) };
 }
+export const cleanTags = (tags) => (Array.isArray(tags) ? tags.filter((t) => TAGS.includes(t)).slice(0, 4) : []);

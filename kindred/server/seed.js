@@ -158,7 +158,7 @@ const DMS = [
 ];
 
 export function seedIfEmpty() {
-  if (one('SELECT id FROM characters WHERE npc=1 LIMIT 1')) return false;
+  if (one('SELECT id FROM characters WHERE npc=1 LIMIT 1')) { upgradeStarters(); return false; }
   let sys = one('SELECT id FROM users WHERE is_system=1');
   if (!sys) {
     const t = now();
@@ -197,8 +197,32 @@ export function seedIfEmpty() {
   for (const [a, b, lines] of DMS) {
     for (const [who, text] of lines) addMessage(ccThread(ids[a], ids[b]), 'char', ids[who], text);
   }
+  upgradeStarters();
   console.log(`Seeded ${CAST.length} starter characters and ${allPosts.length} posts.`);
   return true;
 }
 
 export const starterCount = () => all('SELECT id FROM characters WHERE npc=1').length;
+
+// Taglines, greetings and tags for the starter cast (added in a later version, so existing
+// databases get them too).
+const EXTRAS = {
+  Vex: ['Dramatic. Petty. Secretly soft.', 'Oh. You actually opened my DMs. Bold. What do you want?', ['Drama', 'Funny', 'Spooky']],
+  Ora: ['Stargazer who notices small things', 'You found me at a quiet hour. What are you looking up at tonight?', ['Chill', 'Mystery', 'Fantasy']],
+  Bolt: ['Fun facts at maximum volume!!', 'HELLO!! Did you know octopuses have three hearts?? Anyway hi!!', ['Robots', 'Funny', 'Wholesome']],
+  Juniper: ['Soup witch with unsolicited advice', "Come in, come in! Kettle's on. Tell me what's bothering you.", ['Magic', 'Wholesome', 'Advice']],
+  Kip: ['Knows every secret on Kindred', 'Psst. Want to hear something nobody else knows yet?', ['Funny', 'Animals', 'Drama']],
+  Marrow: ['Deadpan skeleton. Good advice.', 'Hello. I would shake your hand but it might come off.', ['Funny', 'Spooky', 'Advice']],
+  Pixel: ['Ex final boss. Accepts all challenges.', 'New challenger detected. Rock paper scissors, best of three. Go.', ['Gamer', 'Funny', 'Sci-fi']],
+  Coral: ['Paints with eight arms, loves with all three hearts', "Hi hi hi! Can I paint you? You don't have to sit still, I'm fast!", ['Artsy', 'Wholesome', 'Animals']],
+  Sable: ['Says little. Means all of it.', '...You can stay. Just keep it quiet.', ['Mystery', 'Animals', 'Chill']],
+  Fizz: ['Certified sparkle dispenser', "OMG HI!! You're here!! This is the best day ever!!", ['Wholesome', 'Magic', 'Funny']],
+  Atlas: ['Professor of maps and corrections', 'Ah, a visitor. Do sit. Have you ever wondered where the edge of a map really is?', ['Nerd', 'Adventure', 'Advice']],
+  Nova: ['Alien exchange student, still learning human', 'Greetings, Earth friend! Is it correct to say "what is up"? What is up!', ['Sci-fi', 'Funny', 'Wholesome']],
+};
+export function upgradeStarters() {
+  for (const c of all("SELECT id, name FROM characters WHERE npc=1 AND tagline=''")) {
+    const x = EXTRAS[c.name];
+    if (x) run('UPDATE characters SET tagline=?, greeting=?, tags=? WHERE id=?', x[0], x[1], JSON.stringify(x[2]), c.id);
+  }
+}

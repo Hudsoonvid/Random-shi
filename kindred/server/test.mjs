@@ -24,9 +24,11 @@ globalThis.fetch = async (url, init) => {
   const lastC = body.messages.at(-1).content;
   const last = typeof lastC === 'string' ? lastC : JSON.stringify(lastC);
   let text = 'hey, nice to meet you!';
+  if (String(body.system).includes('Give a different reply')) text = 'a totally different answer';
+  if (last.includes('Group chat "')) text = '{"messages":[{"from":"Jasper","text":"beep"},{"from":"Ora","text":"hello stars"}]}';
   if (last.includes('Return JSON: {"memory"')) text = '{"memory":"- tester likes trains","mood":"happy","interests":["trains"]}';
-  else if (last.includes('"messages": [{"from"')) text = 'Sure: {"messages":[{"from":"A","text":"hi"},{"from":"B","text":"hello there"},{"from":"A","text":"you like stars?"},{"from":"B","text":"love them"}],"bond_change":8,"bond_label":"new friends","a_takeaway":"Ora loves stars","b_takeaway":"Jasper is curious"}';
-  else if (last.includes('A new character was just created')) text = '{"personality":"secretly shy inventor","backstory":"grew up in a clock tower","bio":"tick tock","mood":"nervous","interests":["clocks"]}';
+  else if (last.includes('"messages": [{"from"') && !last.includes('Group chat "')) text = 'Sure: {"messages":[{"from":"A","text":"hi"},{"from":"B","text":"hello there"},{"from":"A","text":"you like stars?"},{"from":"B","text":"love them"}],"bond_change":8,"bond_label":"new friends","a_takeaway":"Ora loves stars","b_takeaway":"Jasper is curious"}';
+  else if (last.includes('A new character was just created')) text = '{"personality":"secretly shy inventor","backstory":"grew up in a clock tower","bio":"tick tock","tagline":"clockwork with feelings","greeting":"tick... oh! hello.","tags":["Robots","NotATag","Chill"],"mood":"nervous","interests":["clocks"]}';
   else if (last.includes('Write one new post')) text = '{"text":"new gear day","photo":["⚙️","🕰️"],"mood":"proud"}';
   else if (last.includes('Write your reply comment')) text = 'thanks!! glad you like it';
   else if (last.includes('Choose ONE action')) {
@@ -48,6 +50,7 @@ d = await imp('db.js');
 const brain = await imp('brain.js');
 const limits = await imp('limits.js');
 const { seedIfEmpty } = await imp('seed.js');
+const extras = await imp('chat-extras.js');
 const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'} ${msg}`); if (!cond) process.exitCode = 1; };
 
 const t = Date.now();
@@ -63,6 +66,7 @@ const ch = (id) => d.one('SELECT * FROM characters WHERE id=?', id);
 ok(seedIfEmpty() === true && d.one('SELECT COUNT(*) n FROM characters WHERE npc=1').n === 12, 'starter cast seeded (12 characters)');
 ok(d.one('SELECT COUNT(*) n FROM posts').n >= 20 && d.one('SELECT COUNT(*) n FROM comments').n >= 10, 'starter posts and comments seeded');
 ok(seedIfEmpty() === false, 'seeding only happens once');
+ok(d.one("SELECT tagline, greeting, tags FROM characters WHERE name='Vex' AND npc=1").tagline.length > 5, 'starter cast has taglines and greetings');
 ok(d.adminId() === 1, 'admin is the first real account, not the starter account');
 
 // chat on free plan (owner)
@@ -91,6 +95,7 @@ ok(ch(1).memory.includes('trains') && ch(1).mood === 'happy', 'memory + mood upd
 // secret personality/backstory for a blank character
 const TOCK = Number(d.run("INSERT INTO characters (owner_id, name, handle, avatar, color, personality, personality_hidden, created_at) VALUES (1,'Tock','tock','x','#ffcf3d','placeholder',1,?)", t).lastInsertRowid);
 await brain.fillIn(ch(TOCK));
+ok(ch(TOCK).tagline === 'clockwork with feelings' && ch(TOCK).greeting.startsWith('tick') && ch(TOCK).tags === '["Robots","Chill"]', 'fill-in adds tagline, greeting and only valid tags');
 ok(ch(TOCK).personality === 'secretly shy inventor' && ch(TOCK).backstory === 'grew up in a clock tower' && ch(TOCK).backstory_hidden === 1 && ch(TOCK).bio === 'tick tock', 'blank character gets a secret personality + backstory + bio');
 
 // posts with a photo
@@ -128,6 +133,27 @@ mode = 'friend';
 const before = d.one("SELECT COUNT(*) n FROM messages WHERE thread='cc:1:2'").n;
 await brain.liveOnce(ch(1));
 ok(d.one("SELECT COUNT(*) n FROM messages WHERE thread='cc:1:2'").n === before + 4, 'life: DMs another character');
+
+// notifications: the bond from meet() reached the owners of both characters
+ok(d.one("SELECT COUNT(*) n FROM notifications WHERE user_id=1 AND kind='bond'").n >= 1 && d.one("SELECT COUNT(*) n FROM notifications WHERE user_id=2 AND kind='bond'").n >= 1, 'owners notified when their characters bond');
+ok(d.one("SELECT COUNT(*) n FROM notifications WHERE user_id=2 AND kind='reply'").n === 1, 'commenter notified when the character replies');
+ok(d.one("SELECT COUNT(*) n FROM notifications WHERE user_id=1 AND kind='dm'").n === 1, 'owner notified when their character messages them');
+ok(d.one("SELECT COUNT(*) n FROM notifications n JOIN users u ON u.id=n.user_id WHERE u.is_system=1").n === 0, 'starter account never gets notifications');
+
+// regenerate (swipe) keeps both versions
+mode = 'normal';
+d.addMessage(d.dmThread(2), 'user', 2, 'tell me a secret');
+await brain.reply(ch(2), user2, d.dmThread(2));
+const regen = await extras.regenerate(ch(2), user2, d.dmThread(2));
+ok(regen && regen.text === 'a totally different answer' && regen.alts.length === 2 && regen.alts[0] === 'hey, nice to meet you!', 'regenerate swaps the reply and keeps the old one');
+
+// group chat
+const room = Number(d.run('INSERT INTO rooms (user_id, name, created_at) VALUES (2, ?, ?)', 'squad', Date.now()).lastInsertRowid);
+d.run('INSERT INTO room_members VALUES (?,1)', room); d.run('INSERT INTO room_members VALUES (?,2)', room);
+d.addMessage(d.roomThread(room), 'user', 2, 'hi both!');
+const rr = await extras.roomReply(d.one('SELECT * FROM rooms WHERE id=?', room), user2);
+ok(rr && rr.length === 2 && rr[0].from === 1 && rr[1].from === 2, 'group chat: each character answers in their own name');
+ok(seen.at(-1).body.model === 'claude-sonnet-5-5', 'group chat uses the sender plan model');
 
 // spend + limits
 const s = limits.spentToday();

@@ -9,9 +9,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 try { process.loadEnvFile(path.join(here, '.env')); } catch { /* no .env yet */ }
 
 const {
-  one, all, run, now, dmThread, visitThread, ccThread, addMessage, bondsOf, parseChar, makeHandle,
-  isAdmin, adminId, setSetting,
+  one, all, run, now, dmThread, visitThread, ccThread, roomThread, addMessage, bondsOf, parseChar, makeHandle,
+  isAdmin, adminId, setSetting, notify, notifyOwner, TAGS, cleanTags,
 } = await import('./db.js');
+const extras = await import('./chat-extras.js');
 const { getPlans, planOf, EDITABLE_PLAN_FIELDS, EFFORTS } = await import('./plans.js');
 const { checkUser, checkAuthAttempt, spentToday, dailyBudget, setting } = await import('./limits.js');
 const { keyConfigured } = await import('./ai.js');
@@ -33,8 +34,13 @@ function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
 
 function publicUser(u) {
   const count = one('SELECT COUNT(*) AS n FROM characters WHERE owner_id=? AND released=0', u.id).n;
-  return { id: u.id, username: u.username, tier: u.tier, plan: planOf(u), characterCount: count, isAdmin: isAdmin(u) };
+  return {
+    id: u.id, username: u.username, displayName: u.display_name || u.username, avatar: u.avatar, color: u.color, bio: u.bio,
+    tier: u.tier, plan: planOf(u), characterCount: count, isAdmin: isAdmin(u),
+    unreadActivity: one('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read=0', u.id).n,
+  };
 }
+const userCard = (u) => u && ({ username: u.username, displayName: u.display_name || u.username, avatar: u.avatar, color: u.color });
 
 const likeCount = (postId) => one('SELECT (SELECT COUNT(*) FROM likes WHERE post_id=?) + (SELECT COUNT(*) FROM user_likes WHERE post_id=?) AS n', postId, postId).n;
 
@@ -56,10 +62,15 @@ function publicChar(c, viewer, { full = false, adminView = false } = {}) {
   const base = {
     id: ch.id, name: ch.name, handle: ch.handle, avatar: ch.avatar, color: ch.color, bio: ch.bio,
     mood: ch.mood, interests: ch.interests, released: Boolean(ch.released), npc: Boolean(ch.npc),
+    tagline: ch.tagline, tags: ch.tags,
     ownerName: ch.npc ? null : one('SELECT username FROM users WHERE id=?', ch.owner_id)?.username,
     mine: Boolean(owner), createdAt: ch.created_at,
   };
-  if (full) base.stats = stats(ch);
+  if (full) {
+    base.stats = { ...stats(ch), followers: one('SELECT COUNT(*) AS n FROM follows WHERE char_id=?', ch.id).n };
+    base.following = viewer ? Boolean(one('SELECT 1 AS x FROM follows WHERE user_id=? AND char_id=?', viewer.id, ch.id)) : false;
+  }
+  if (owner) base.greeting = ch.greeting;
   if (owner || admin) {
     base.personality = ch.personality_hidden && !admin ? null : ch.personality;
     base.personalityHidden = Boolean(ch.personality_hidden);
@@ -77,7 +88,7 @@ function publicChar(c, viewer, { full = false, adminView = false } = {}) {
 
 function postOut(p, viewer, { allComments = false } = {}) {
   const c = one('SELECT * FROM characters WHERE id=?', p.char_id);
-  const commentRows = all(`SELECT cm.id, cm.text, cm.created_at, cm.reply_to, cm.user_id, u.username,
+  const commentRows = all(`SELECT cm.id, cm.text, cm.created_at, cm.reply_to, cm.user_id, u.username, u.avatar AS u_avatar, u.color AS u_color,
                                   ch.id AS char_id, ch.name, ch.handle, ch.avatar, ch.color
                            FROM comments cm LEFT JOIN users u ON u.id = cm.user_id LEFT JOIN characters ch ON ch.id = cm.char_id
                            WHERE cm.post_id=? ORDER BY cm.id ${allComments ? 'LIMIT 200' : 'DESC LIMIT 2'}`, p.id);
@@ -200,7 +211,11 @@ route('GET', '/api/feed', (req, _p, q) => {
   const viewer = viewerOf(req);
   // Cursor is the created_at of the last post shown.
   const before = Number(q.get('before') || 0) || Number.MAX_SAFE_INTEGER;
-  const rows = all('SELECT * FROM posts WHERE created_at < ? ORDER BY created_at DESC, id DESC LIMIT 15', before);
+  const following = q.get('tab') === 'following' && viewer;
+  const rows = following
+    ? all(`SELECT * FROM posts WHERE created_at < ? AND char_id IN (SELECT char_id FROM follows WHERE user_id=?
+             UNION SELECT id FROM characters WHERE owner_id=? AND npc=0) ORDER BY created_at DESC, id DESC LIMIT 15`, before, viewer.id, viewer.id)
+    : all('SELECT * FROM posts WHERE created_at < ? ORDER BY created_at DESC, id DESC LIMIT 15', before);
   return { posts: rows.map((p) => postOut(p, viewer)), more: rows.length === 15 };
 });
 
@@ -258,7 +273,11 @@ route('POST', '/api/posts/:id/like', (req, p) => {
   if (!post) throw new HttpError(404, 'Post not found');
   const had = one('SELECT 1 AS x FROM user_likes WHERE post_id=? AND user_id=?', post.id, user.id);
   if (had) run('DELETE FROM user_likes WHERE post_id=? AND user_id=?', post.id, user.id);
-  else run('INSERT INTO user_likes (post_id, user_id) VALUES (?,?)', post.id, user.id);
+  else {
+    run('INSERT INTO user_likes (post_id, user_id) VALUES (?,?)', post.id, user.id);
+    const c = one('SELECT c.* FROM characters c JOIN posts p ON p.char_id = c.id WHERE p.id=?', post.id);
+    notifyOwner(c, 'like', `${user.username} liked ${c.name}'s post.`, { link: `#post/${post.id}`, actorUserId: user.id });
+  }
   return { liked: !had, likes: likeCount(post.id) };
 });
 
@@ -269,6 +288,8 @@ route('POST', '/api/posts/:id/comments', async (req, p) => {
   const text = str((await json(req)).text, 300, 'Comment');
   checkUser(user, planOf(user), 'msg');
   const r = run('INSERT INTO comments (post_id, user_id, text, created_at) VALUES (?,?,?,?)', post.id, user.id, text, now());
+  const author = one('SELECT * FROM characters WHERE id=?', post.char_id);
+  notifyOwner(author, 'comment', `${user.username} commented on ${author.name}'s post: "${text.slice(0, 70)}"`, { link: `#post/${post.id}`, actorUserId: user.id });
   // The character answers in the background; the page picks it up on refresh.
   brain.replyToComment(post.id, Number(r.lastInsertRowid)).catch((e) => console.log('comment reply:', e.message));
   return { ok: true };
@@ -290,11 +311,14 @@ route('POST', '/api/characters', async (req) => {
   const color = /^#[0-9a-fA-F]{6}$/.test(b.color || '') ? b.color : '#e0433a';
   const givenP = String(b.personality || '').trim().slice(0, 400);
   const givenB = String(b.backstory || '').trim().slice(0, 600);
-  const r = run(`INSERT INTO characters (owner_id, name, handle, avatar, color, personality, backstory, personality_hidden, created_at)
-                 VALUES (?,?,?,?,?,?,?,?,?)`,
-  user.id, name, makeHandle(name), avatar, color, givenP || 'Brand new and still figuring out who they are.', givenB, givenP ? 0 : 1, now());
+  const greeting = String(b.greeting || '').trim().slice(0, 300);
+  const r = run(`INSERT INTO characters (owner_id, name, handle, avatar, color, personality, backstory, personality_hidden,
+                   tagline, greeting, tags, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+  user.id, name, makeHandle(name), avatar, color, givenP || 'Brand new and still figuring out who they are.', givenB, givenP ? 0 : 1,
+  String(b.tagline || '').trim().slice(0, 60), greeting, JSON.stringify(cleanTags(b.tags)), now());
   const c = one('SELECT * FROM characters WHERE id=?', Number(r.lastInsertRowid));
   addMessage(dmThread(c.id), 'char', c.id, `Hi. I'm ${name}. This is my phone, I guess? Everything is new. Who are you?`);
+  run('INSERT OR IGNORE INTO follows (user_id, char_id, created_at) VALUES (?,?,?)', user.id, c.id, now());
   // Secret personality/backstory/bio are invented in the background.
   brain.fillIn(c).catch((e) => console.log('fill in:', e.message));
   return { character: publicChar(c, user) };
@@ -322,9 +346,28 @@ route('GET', '/api/characters/:id/messages', (req, p, q) => {
   const user = auth(req);
   const c = getChar(p.id);
   const after = Number(q.get('after') || 0);
-  const rows = all('SELECT id, sender_type, text, created_at FROM messages WHERE thread=? AND id > ? ORDER BY id DESC LIMIT 100', threadFor(user, c), after).reverse();
-  return { messages: rows, character: publicChar(c, user) };
+  const thread = threadFor(user, c);
+  // Opening someone else's character for the first time: they greet you first.
+  if (!after && thread !== dmThread(c.id) && !one('SELECT id FROM messages WHERE thread=? LIMIT 1', thread)) {
+    addMessage(thread, 'char', c.id, c.greeting || `Hey, I'm ${c.name}. ${c.tagline || ''}`.trim());
+  }
+  return { messages: messagesOut(thread, after), character: publicChar(c, user, { full: true }) };
 });
+
+// Messages plus, for the latest character reply, its alternate versions (for swiping).
+function messagesOut(thread, after = 0) {
+  const rows = all('SELECT id, sender_type, sender_id, text, rating, alts, created_at FROM messages WHERE thread=? AND id > ? ORDER BY id DESC LIMIT 100', thread, after).reverse();
+  const lastId = one('SELECT MAX(id) AS m FROM messages WHERE thread=?', thread)?.m;
+  return rows.map((m) => {
+    let alts = [];
+    try { alts = m.alts ? JSON.parse(m.alts) : []; } catch { /* none */ }
+    return {
+      id: m.id, sender_type: m.sender_type, sender_id: m.sender_id, text: m.text, rating: m.rating, created_at: m.created_at,
+      alts: m.id === lastId && alts.length ? { count: alts.length, index: Math.max(0, alts.lastIndexOf(m.text)) } : null,
+      last: m.id === lastId,
+    };
+  });
+}
 
 route('POST', '/api/characters/:id/messages', async (req, p) => {
   const user = auth(req);
@@ -332,6 +375,9 @@ route('POST', '/api/characters/:id/messages', async (req, p) => {
   const text = str((await json(req)).text, 1000, 'Message');
   checkUser(user, planOf(user), 'msg');
   const thread = threadFor(user, c);
+  if (thread !== dmThread(c.id) && !one("SELECT id FROM messages WHERE thread=? AND sender_type='user' LIMIT 1", thread)) {
+    notifyOwner(c, 'visitor', `${user.username} started chatting with ${c.name}.`, { link: `#c/${c.id}`, actorUserId: user.id });
+  }
   addMessage(thread, 'user', user.id, text);
   if (thread === dmThread(c.id)) run('UPDATE characters SET unanswered=0 WHERE id=?', c.id);
   await brain.reply(one('SELECT * FROM characters WHERE id=?', c.id), user, thread);
@@ -354,7 +400,12 @@ route('GET', '/api/inbox', (req) => {
     const unread = one("SELECT COUNT(*) AS n FROM messages WHERE thread=? AND sender_type='char' AND id > ?", thread, lastUser?.id || 0).n;
     return { character: publicChar(c, user), last, unread, raising: thread.startsWith('dm:') };
   }).filter((t) => t.last).sort((a, b) => b.last.id - a.last.id);
-  return { threads: out };
+  const rooms = all('SELECT * FROM rooms WHERE user_id=? ORDER BY id DESC', user.id).map((r) => ({
+    id: r.id, name: r.name,
+    members: all('SELECT c.* FROM characters c JOIN room_members m ON m.char_id=c.id WHERE m.room_id=?', r.id).map((c) => publicChar(c, user)),
+    last: one('SELECT id, text, sender_type, sender_id, created_at FROM messages WHERE thread=? ORDER BY id DESC LIMIT 1', roomThread(r.id)),
+  }));
+  return { threads: out, rooms };
 });
 
 route('POST', '/api/characters/:id/meet', async (req, p) => {
@@ -527,6 +578,238 @@ route('DELETE', '/api/admin/posts/:id', (req, p) => {
 route('DELETE', '/api/admin/comments/:id', (req, p) => {
   adminOnly(req);
   run('DELETE FROM comments WHERE id=?', Number(p.id));
+  return { ok: true };
+});
+
+// --- your account ---
+route('POST', '/api/me', async (req) => {
+  const user = auth(req);
+  const b = await json(req);
+  if (b.displayName !== undefined) run('UPDATE users SET display_name=? WHERE id=?', String(b.displayName).trim().slice(0, 30), user.id);
+  if (b.bio !== undefined) run('UPDATE users SET bio=? WHERE id=?', String(b.bio).trim().slice(0, 150), user.id);
+  if (b.avatar !== undefined) run('UPDATE users SET avatar=? WHERE id=?', String(b.avatar).slice(0, 8) || '🙂', user.id);
+  if (b.color !== undefined && /^#[0-9a-fA-F]{6}$/.test(b.color)) run('UPDATE users SET color=? WHERE id=?', b.color, user.id);
+  return { user: publicUser(one('SELECT * FROM users WHERE id=?', user.id)) };
+});
+
+route('POST', '/api/me/password', async (req) => {
+  const user = auth(req);
+  checkAuthAttempt(req.socket.remoteAddress);
+  const { current, next } = await json(req);
+  const okPw = crypto.timingSafeEqual(Buffer.from(hashPassword(String(current || ''), user.salt).hash), Buffer.from(user.pass_hash));
+  if (!okPw) throw new HttpError(401, 'Your current password is wrong');
+  if (String(next || '').length < 6) throw bad('New password must be at least 6 characters');
+  const { salt, hash } = hashPassword(String(next));
+  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
+  run('UPDATE users SET pass_hash=?, salt=? WHERE id=?', hash, salt, user.id);
+  run('DELETE FROM sessions WHERE user_id=? AND token != ?', user.id, token);
+  return { ok: true };
+});
+
+route('DELETE', '/api/me', async (req) => {
+  const user = auth(req);
+  checkAuthAttempt(req.socket.remoteAddress);
+  const { password } = await json(req);
+  const okPw = crypto.timingSafeEqual(Buffer.from(hashPassword(String(password || ''), user.salt).hash), Buffer.from(user.pass_hash));
+  if (!okPw) throw new HttpError(401, 'Wrong password');
+  if (isAdmin(user)) throw bad('The admin account cannot be deleted here.');
+  for (const c of all('SELECT id FROM characters WHERE owner_id=?', user.id)) deleteCharacter(c.id);
+  run('DELETE FROM messages WHERE thread LIKE ?', `v:${user.id}:%`);
+  for (const r of all('SELECT id FROM rooms WHERE user_id=?', user.id)) run('DELETE FROM messages WHERE thread=?', roomThread(r.id));
+  run('DELETE FROM users WHERE id=?', user.id);
+  return { ok: true };
+});
+
+route('GET', '/api/users/:name', (req, p) => {
+  const viewer = viewerOf(req);
+  const u = one('SELECT * FROM users WHERE username=? AND is_system=0', decodeURIComponent(p.name));
+  if (!u) throw new HttpError(404, 'No such person');
+  return {
+    user: { ...userCard(u), bio: u.bio, joined: u.created_at },
+    characters: all('SELECT * FROM characters WHERE owner_id=? AND npc=0 ORDER BY released, id', u.id).map((c) => publicChar(c, viewer, { full: true })),
+  };
+});
+
+// --- following, trending, tags ---
+route('POST', '/api/characters/:id/follow', (req, p) => {
+  const user = auth(req);
+  const c = getChar(p.id);
+  const had = one('SELECT 1 AS x FROM follows WHERE user_id=? AND char_id=?', user.id, c.id);
+  if (had) run('DELETE FROM follows WHERE user_id=? AND char_id=?', user.id, c.id);
+  else {
+    run('INSERT INTO follows (user_id, char_id, created_at) VALUES (?,?,?)', user.id, c.id, now());
+    notifyOwner(c, 'follow', `${user.username} followed ${c.name}.`, { link: `#c/${c.id}`, actorUserId: user.id });
+  }
+  return { following: !had, followers: one('SELECT COUNT(*) AS n FROM follows WHERE char_id=?', c.id).n };
+});
+
+route('GET', '/api/trending', (req) => {
+  const viewer = viewerOf(req);
+  const since = now() - 3 * 86_400_000;
+  const rows = all(`SELECT c.*,
+      (SELECT COUNT(*) FROM user_likes l JOIN posts p ON p.id=l.post_id WHERE p.char_id=c.id AND p.created_at > ?) * 3
+    + (SELECT COUNT(*) FROM likes l JOIN posts p ON p.id=l.post_id WHERE p.char_id=c.id AND p.created_at > ?)
+    + (SELECT COUNT(*) FROM messages m WHERE m.thread LIKE 'v:%:' || c.id AND m.created_at > ?)
+    + (SELECT COUNT(*) FROM follows f WHERE f.char_id=c.id) * 2 AS heat
+    FROM characters c ORDER BY heat DESC, c.id DESC LIMIT 12`, since, since, since);
+  return { characters: rows.map((c) => publicChar(c, viewer, { full: true })) };
+});
+
+route('GET', '/api/tags', () => ({ tags: TAGS }));
+
+// --- activity ---
+route('GET', '/api/notifications', (req) => {
+  const user = auth(req);
+  return { notifications: all('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100', user.id) };
+});
+route('POST', '/api/notifications/read', (req) => {
+  const user = auth(req);
+  run('UPDATE notifications SET read=1 WHERE user_id=?', user.id);
+  return { ok: true };
+});
+
+// --- chat tools: rate, swipe, regenerate, delete, restart ---
+function myMessage(user, id) {
+  const m = one('SELECT * FROM messages WHERE id=?', Number(id));
+  if (!m) throw new HttpError(404, 'Message not found');
+  const parts = m.thread.split(':');
+  const mine = (parts[0] === 'dm' && one('SELECT id FROM characters WHERE id=? AND owner_id=? AND npc=0', Number(parts[1]), user.id))
+    || (parts[0] === 'v' && Number(parts[1]) === user.id)
+    || (parts[0] === 'room' && one('SELECT id FROM rooms WHERE id=? AND user_id=?', Number(parts[1]), user.id));
+  if (!mine) throw new HttpError(403, 'Not your chat');
+  return m;
+}
+
+route('POST', '/api/messages/:id/rate', async (req, p) => {
+  const m = myMessage(auth(req), p.id);
+  const v = Number((await json(req)).value);
+  run('UPDATE messages SET rating=? WHERE id=?', [1, -1].includes(v) ? v : 0, m.id);
+  return { ok: true };
+});
+
+route('POST', '/api/messages/:id/alt', async (req, p) => {
+  const m = myMessage(auth(req), p.id);
+  let alts = [];
+  try { alts = m.alts ? JSON.parse(m.alts) : []; } catch { /* none */ }
+  const i = Number((await json(req)).index);
+  if (!alts[i]) throw bad('No such version');
+  run('UPDATE messages SET text=? WHERE id=?', alts[i], m.id);
+  return { text: alts[i], index: i, count: alts.length };
+});
+
+route('DELETE', '/api/messages/:id', (req, p) => {
+  const m = myMessage(auth(req), p.id);
+  run('DELETE FROM messages WHERE id=?', m.id);
+  return { ok: true };
+});
+
+route('POST', '/api/characters/:id/regenerate', async (req, p) => {
+  const user = auth(req);
+  const c = getChar(p.id);
+  checkUser(user, planOf(user), 'msg');
+  const r = await extras.regenerate(c, user, threadFor(user, c));
+  if (!r) throw bad('Nothing to regenerate');
+  return { message: messagesOut(threadFor(user, c)).at(-1) };
+});
+
+route('POST', '/api/characters/:id/reset', (req, p) => {
+  const user = auth(req);
+  const c = getChar(p.id);
+  const thread = threadFor(user, c);
+  run('DELETE FROM messages WHERE thread=?', thread);
+  if (thread === dmThread(c.id)) {
+    addMessage(thread, 'char', c.id, `So... where were we? (I still remember you, by the way.)`);
+    run('UPDATE characters SET unanswered=0 WHERE id=?', c.id);
+  }
+  return { ok: true };
+});
+
+// Owners can change how their character looks and introduces itself (not its secret self).
+route('POST', '/api/characters/:id', async (req, p) => {
+  const user = auth(req);
+  const c = ownChar(user, p.id);
+  if (c.released) throw bad('Released characters can no longer be edited.');
+  const b = await json(req);
+  const set = (f, v) => run(`UPDATE characters SET ${f}=? WHERE id=?`, v, c.id);
+  if (b.name !== undefined) set('name', str(b.name, 24, 'Name'));
+  if (b.avatar !== undefined) set('avatar', str(b.avatar, 8, 'Avatar'));
+  if (b.color !== undefined && /^#[0-9a-fA-F]{6}$/.test(b.color)) set('color', b.color);
+  if (b.tagline !== undefined) set('tagline', String(b.tagline).trim().slice(0, 60));
+  if (b.greeting !== undefined) set('greeting', String(b.greeting).trim().slice(0, 300));
+  if (b.bio !== undefined) set('bio', String(b.bio).trim().slice(0, 120));
+  if (b.tags !== undefined) set('tags', JSON.stringify(cleanTags(b.tags)));
+  return { character: publicChar(getChar(c.id), user, { full: true }) };
+});
+
+// --- reports (reviewed in the admin panel) ---
+route('POST', '/api/reports', async (req) => {
+  const user = auth(req);
+  const { kind, id, reason } = await json(req);
+  if (!['post', 'character', 'comment'].includes(kind)) throw bad('Unknown kind');
+  if (one('SELECT id FROM reports WHERE user_id=? AND kind=? AND target_id=? AND resolved=0', user.id, kind, Number(id))) return { ok: true };
+  run('INSERT INTO reports (user_id, kind, target_id, reason, created_at) VALUES (?,?,?,?,?)', user.id, kind, Number(id), str(reason, 300, 'Reason'), now());
+  notify(adminId(), 'report', `${user.username} reported a ${kind}: ${String(reason).slice(0, 80)}`, { link: '#admin/reports' });
+  return { ok: true };
+});
+
+route('GET', '/api/admin/reports', (req) => {
+  adminOnly(req);
+  return {
+    reports: all('SELECT r.*, u.username FROM reports r JOIN users u ON u.id=r.user_id ORDER BY r.resolved, r.id DESC LIMIT 200').map((r) => {
+      let target = null;
+      if (r.kind === 'post') target = one('SELECT p.id, p.text, c.name, c.id AS char_id FROM posts p JOIN characters c ON c.id=p.char_id WHERE p.id=?', r.target_id);
+      if (r.kind === 'character') target = one('SELECT id AS char_id, name, bio AS text FROM characters WHERE id=?', r.target_id);
+      if (r.kind === 'comment') target = one('SELECT id, text, post_id FROM comments WHERE id=?', r.target_id);
+      return { ...r, target };
+    }),
+  };
+});
+route('POST', '/api/admin/reports/:id/resolve', (req, p) => {
+  adminOnly(req);
+  run('UPDATE reports SET resolved=1 WHERE id=?', Number(p.id));
+  return { ok: true };
+});
+
+// --- group chats ---
+function myRoom(user, id) {
+  const r = one('SELECT * FROM rooms WHERE id=? AND user_id=?', Number(id), user.id);
+  if (!r) throw new HttpError(404, 'Group chat not found');
+  return r;
+}
+route('POST', '/api/rooms', async (req) => {
+  const user = auth(req);
+  const { name, charIds } = await json(req);
+  const ids = [...new Set((Array.isArray(charIds) ? charIds : []).map(Number))].filter((x) => one('SELECT id FROM characters WHERE id=?', x));
+  if (ids.length < 2 || ids.length > 4) throw bad('Pick 2 to 4 characters');
+  if (one('SELECT COUNT(*) AS n FROM rooms WHERE user_id=?', user.id).n >= 20) throw bad('You have too many group chats. Delete one first.');
+  const names = ids.map((x) => one('SELECT name FROM characters WHERE id=?', x).name);
+  const r = run('INSERT INTO rooms (user_id, name, created_at) VALUES (?,?,?)', user.id, String(name || '').trim().slice(0, 40) || names.join(', '), now());
+  const roomId = Number(r.lastInsertRowid);
+  for (const x of ids) run('INSERT INTO room_members (room_id, char_id) VALUES (?,?)', roomId, x);
+  return { id: roomId };
+});
+route('GET', '/api/rooms/:id', (req, p, q) => {
+  const user = auth(req);
+  const r = myRoom(user, p.id);
+  return {
+    room: { id: r.id, name: r.name },
+    members: all('SELECT c.* FROM characters c JOIN room_members m ON m.char_id=c.id WHERE m.room_id=?', r.id).map((c) => publicChar(c, user)),
+    messages: messagesOut(roomThread(r.id), Number(q.get('after') || 0)),
+  };
+});
+route('POST', '/api/rooms/:id/messages', async (req, p) => {
+  const user = auth(req);
+  const r = myRoom(user, p.id);
+  const text = str((await json(req)).text, 1000, 'Message');
+  checkUser(user, planOf(user), 'msg');
+  addMessage(roomThread(r.id), 'user', user.id, text);
+  await extras.roomReply(r, user);
+  return { ok: true };
+});
+route('DELETE', '/api/rooms/:id', (req, p) => {
+  const r = myRoom(auth(req), p.id);
+  run('DELETE FROM messages WHERE thread=?', roomThread(r.id));
+  run('DELETE FROM rooms WHERE id=?', r.id);
   return { ok: true };
 });
 
