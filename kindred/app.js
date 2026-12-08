@@ -4,6 +4,7 @@
 
   // Where the server publishes its current address (see server/launcher.js).
   const BACKEND_POINTER = 'https://raw.githubusercontent.com/Hudsoonvid/Random-shi/kindred-backend/backend.json';
+  const BACKEND_API_POINTER = 'https://api.github.com/repos/Hudsoonvid/Random-shi/contents/backend.json?ref=kindred-backend';
   const AVATARS = ['🙂', '🤖', '😈', '👻', '🐱', '🦊', '🐸', '🐉', '🦄', '👽', '🧛', '🧚', '🐺', '🦉', '🌙', '🔥', '🌸', '🍄', '🎃', '💀', '🐙', '🦈', '🐼', '🐧'];
   const COLORS = ['#e0433a', '#ff8a3d', '#ffcf3d', '#3ccf8e', '#2bb6c9', '#4f7cff', '#8f5bff', '#e24fb2', '#8a8a96', '#5b3a29'];
 
@@ -53,12 +54,25 @@
     const override = new URLSearchParams(location.search).get('api');
     if (override) return override.replace(/\/$/, '');
     if (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.trycloudflare.com')) return location.origin;
+    const alive = async (url) => {
+      try { return (await fetch(`${url}/api/status`, { cache: 'no-store' })).ok; } catch { return false; }
+    };
+    // The raw file is cached for up to ~5 minutes, so after the server restarts it can be stale.
+    // If it is, ask GitHub's API (uncached, but rate-limited) for the latest address.
+    let api = null;
     try {
       const r = await fetch(`${BACKEND_POINTER}?t=${Date.now()}`, { cache: 'no-store' });
-      if (!r.ok) return null;
-      const data = await r.json();
-      return data.api || null;
-    } catch { return null; }
+      if (r.ok) api = (await r.json()).api || null;
+    } catch { /* fall through */ }
+    if (api && await alive(api)) return api;
+    try {
+      const r = await fetch(BACKEND_API_POINTER, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } });
+      if (r.ok) {
+        const fresh = (await r.json()).api || null;
+        if (fresh) return fresh;
+      }
+    } catch { /* offline */ }
+    return api;
   }
 
   class ApiError extends Error { constructor(msg, status, code) { super(msg); this.status = status; this.code = code; } }
