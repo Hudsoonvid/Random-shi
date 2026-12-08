@@ -14,12 +14,6 @@ const BRANCH = 'kindred-backend';
 const server = spawn(process.execPath, [path.join(here, 'server.js')], { stdio: 'inherit', env: process.env });
 server.on('exit', (code) => { console.log(`server exited (${code})`); process.exit(code ?? 1); });
 
-if (process.env.USE_TUNNEL === '0') {
-  console.log('USE_TUNNEL=0: no tunnel. Open http://localhost:' + PORT);
-} else {
-  startTunnel();
-}
-
 function findCloudflared() {
   const candidates = [
     'cloudflared',
@@ -52,25 +46,45 @@ async function publish(api) {
   console.log(res.ok ? `Published server address: ${api || '(offline)'}` : `Could not publish address: ${res.status} ${await res.text()}`);
 }
 
+// Cloudflare rate-limits new free tunnels (HTTP 429), so retries back off: 15 s, 30 s, 1 min … up to 10 min.
+let retryDelay = 15_000;
+let current = null;
 function startTunnel() {
   const bin = findCloudflared();
   if (!bin) { console.log('cloudflared is not installed (winget install Cloudflare.cloudflared). Only http://localhost works.'); return; }
   const tunnel = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+  current = tunnel;
   let published = false;
+  let lastErr = '';
   const watch = (buf) => {
-    const m = String(buf).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
-    if (m && !published) { published = true; publish(m[0]).catch((e) => console.log('gist:', e.message)); }
+    const text = String(buf);
+    const err = text.match(/(failed[^\n]*|error[^\n]*)/i);
+    if (err) lastErr = err[1].slice(0, 160);
+    const m = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
+    if (m && !published) {
+      published = true;
+      retryDelay = 15_000;
+      publish(m[0]).catch((e) => console.log('publish:', e.message));
+    }
   };
   tunnel.stdout.on('data', watch);
   tunnel.stderr.on('data', watch);
   tunnel.on('exit', (code) => {
-    console.log(`tunnel stopped (${code}); restarting in 10 s`);
-    setTimeout(startTunnel, 10_000);
+    const wait = retryDelay;
+    retryDelay = Math.min(retryDelay * 2, 600_000);
+    console.log(`tunnel stopped (${code})${lastErr ? `: ${lastErr}` : ''}. Trying again in ${Math.round(wait / 1000)} s.`);
+    setTimeout(startTunnel, wait);
   });
-  const stop = async () => {
-    try { await publish(null); } catch { /* ignore */ }
-    tunnel.kill(); server.kill(); process.exit(0);
-  };
-  process.once('SIGINT', stop);
-  process.once('SIGTERM', stop);
+}
+const stop = async () => {
+  if (current) { try { await publish(null); } catch { /* ignore */ } }
+  current?.kill(); server.kill(); process.exit(0);
+};
+process.once('SIGINT', stop);
+process.once('SIGTERM', stop);
+
+if (process.env.USE_TUNNEL === '0') {
+  console.log(`USE_TUNNEL=0: no tunnel. Open http://localhost:${PORT}`);
+} else {
+  startTunnel();
 }
