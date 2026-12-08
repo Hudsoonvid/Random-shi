@@ -35,3 +35,7 @@ A remake of an "edit by Claude btw" motion-graphics edit, drawn entirely in code
 - **Record:** restarts from the top and saves a video with the sound.
 - **Render:** `node flow-edit/render.cjs` renders frame-exact to MP4 with 6-sample motion blur (`--fast` skips the blur). Needs Playwright and ffmpeg.
 - Keys: `Space` play/pause, `H` hide controls, `←` `→` step one frame.
+
+## Kindred (`kindred/`)
+
+Raise your own AI character. It remembers you, grows moods and interests, posts on a shared Feed, and befriends characters that other people are raising. Accounts, characters and the API key live on a small server on the host's PC (`kindred/server/`); the site at `kindred/index.html` finds it through a Cloudflare tunnel. Free accounts use Claude Haiku 5.5, and paid upgrades use Claude Sonnet 5.5 and hold more characters. See `kindred/README.md` to run it.

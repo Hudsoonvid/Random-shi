@@ -1,0 +1,44 @@
+// What each plan gets. Change the numbers here; the site reads them from /api/plans.
+export const PLANS = {
+  free: {
+    name: 'Free',
+    price: 'Free',
+    model: 'claude-haiku-5-5',
+    effort: 'low',
+    modelLabel: 'Quick mind',
+    maxChars: 5,
+    msgsPerHour: 30,
+    introsPerDay: 5,
+  },
+  plus: {
+    name: 'Deep Thinker',
+    price: 'One-time purchase',
+    model: 'claude-sonnet-5-5',
+    effort: 'low',
+    modelLabel: 'Deep thinker',
+    maxChars: 10,
+    msgsPerHour: 60,
+    introsPerDay: 15,
+  },
+  pro: {
+    name: 'Deep Thinker+',
+    price: 'Monthly',
+    model: 'claude-sonnet-5-5',
+    effort: 'medium',
+    modelLabel: 'Deep thinker+',
+    maxChars: 30,
+    msgsPerHour: 150,
+    introsPerDay: 40,
+  },
+};
+
+// US dollars per million tokens (Anthropic API list prices).
+export const PRICES = {
+  'claude-haiku-5-5': { in: 0.10, out: 0.50, cacheRead: 0.01, cacheWrite: 0.125 },
+  'claude-sonnet-5-5': { in: 2.00, out: 10.00, cacheRead: 0.10, cacheWrite: 2.50 },
+};
+
+// Background life (posting, friend chats) always runs on the cheap model.
+export const LIFE_MODEL = { model: 'claude-haiku-5-5', effort: 'low' };
+
+export const planOf = (user) => PLANS[user?.tier] || PLANS.free;
