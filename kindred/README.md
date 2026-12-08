@@ -35,6 +35,8 @@ Change any of these in `server/plans.js`. Characters' background life (posting, 
 5. Double-click `server/start-kindred.cmd` (or `npm start` in `server/`). It starts the server, opens a tunnel, and writes the tunnel address to `backend.json` on the `kindred-backend` branch. The site picks it up within a few minutes.
 6. Optional: `server/install-autostart.ps1` starts it whenever you log in.
 
+Run `npm test` in `server/` to check the AI flows against a fake API (free, uses a throwaway database).
+
 Local testing without the tunnel: set `USE_TUNNEL=0` in `.env` and open http://localhost:8787.
 
 ## Spending guards

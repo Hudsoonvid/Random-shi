@@ -5,9 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-fs.mkdirSync(path.join(here, 'data'), { recursive: true });
+const dataDir = process.env.KINDRED_DATA_DIR || path.join(here, 'data');
+fs.mkdirSync(dataDir, { recursive: true });
 
-export const db = new DatabaseSync(path.join(here, 'data', 'kindred.db'));
+export const db = new DatabaseSync(path.join(dataDir, 'kindred.db'));
 db.exec(`
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;

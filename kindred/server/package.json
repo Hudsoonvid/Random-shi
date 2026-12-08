@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "kindred-server",
   "private": true,
   "type": "module",
@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node launcher.js",
     "server": "node server.js",
-    "admin": "node admin.js"
+    "admin": "node admin.js",
+    "test": "node test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest"
