@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e10600">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Autodex">
 <title>Autodex</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +18,10 @@
    PICTURE: the dark camera viewfinder at the top, and the catch card it produces.
    COLOUR and TYPE: racing red band, asphalt panel, white ground; Archivo expanded 850 + Archivo.
    LAYOUT: red band with title and counts; scanner left, dex right; stacked below 900px. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#15171c,#f1f1ee);--mute:light-dark(#5b606c,#a2a6b0);--line:light-dark(#e2e4e9,#2b2d33);--card:light-dark(#f3f4f6,#1b1c21);--hi:light-dark(#fff,#24262c);--red:#e10600;--redink:light-dark(#c40500,#ff5a4e);--asph:#16181d}
+:root{color-scheme:light dark;--red:#e10600;--asph:#16181d;--bg:#fff;--ink:#15171c;--mute:#5b606c;--line:#e2e4e9;--card:#f3f4f6;--hi:#fff;--ph:#e9ebef;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111214;--ink:#f1f1ee;--mute:#a2a6b0;--line:#2b2d33;--card:#1b1c21;--hi:#24262c;--ph:#15161a}}
+:root[data-theme=dark]{--bg:#111214;--ink:#f1f1ee;--mute:#a2a6b0;--line:#2b2d33;--card:#1b1c21;--hi:#24262c;--ph:#15161a}
+@supports(color:light-dark(#fff,#000)){:root{--bg:light-dark(#fff,#111214);--ink:light-dark(#15171c,#f1f1ee);--mute:light-dark(#5b606c,#a2a6b0);--line:light-dark(#e2e4e9,#2b2d33);--card:light-dark(#f3f4f6,#1b1c21);--hi:light-dark(#fff,#24262c);--ph:light-dark(#e9ebef,#15161a)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
@@ -21,7 +29,7 @@ h1,h2,h3{font-stretch:118%;font-weight:850;line-height:1.05;margin:0;text-wrap:b
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #ffb703;outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
-.top{background:var(--red);color:#fff;padding:clamp(22px,3.5vw,40px) max(5vw,16px) clamp(20px,3vw,32px)}
+.top{background:var(--red);color:#fff;padding:calc(clamp(22px,3.5vw,40px) + env(safe-area-inset-top,0px)) calc(max(5vw,16px) + var(--sr)) clamp(20px,3vw,32px) calc(max(5vw,16px) + var(--sl))}
 .top .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between}
 .top h1{font-size:clamp(40px,7vw,64px);font-stretch:125%;font-weight:900;letter-spacing:-.01em}
 .top p{margin:6px 0 0;max-width:46ch;opacity:.92}
@@ -31,8 +39,12 @@ button,input,select{font:inherit;color:inherit}
 @media(max-width:600px){.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}.stat span{font-size:12px;line-height:1.25;display:block;margin-top:4px}}
 .pill{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:5px 12px;border-radius:999px;background:rgba(0,0,0,.22);font-size:14px}
 .pill i{width:8px;height:8px;border-radius:50%;background:#7cf29c}.pill.off i{background:#ffd166}
-.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(5vw,16px) 64px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){.wrap{grid-template-columns:minmax(0,430px) minmax(0,1fr)}.scan{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) calc(max(5vw,16px) + var(--sr)) calc(64px + env(safe-area-inset-bottom,0px)) calc(max(5vw,16px) + var(--sl));display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+/* Tablets (iPad portrait and up): scanner and dex side by side, scanner stays in view. */
+@media(min-width:760px){.wrap{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px}.scan{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
+@media(min-width:1100px){.wrap{grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:32px}}
+@media(min-width:760px) and (max-width:1099px){.scan form.ef,.scan fieldset.tesla{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+button,label.btn,summary,.mc{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .scan{background:var(--asph);color:#f1f1ee;border-radius:18px;padding:16px;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
 .vf{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#262931,#0c0d10);display:grid;place-items:center}
 .vf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -102,14 +114,18 @@ details.mk:last-child{border-bottom:1px solid var(--line)}
 .bar i{display:block;height:100%;background:var(--red)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:2px 0 18px}
 .mc{display:block;width:100%;background:var(--card);border:0;border-radius:12px;overflow:hidden;padding:0;text-align:left;cursor:pointer}
-.mc .ph{aspect-ratio:4/3;display:grid;place-items:center;background:light-dark(#e9ebef,#15161a)}
+.mc .ph{aspect-ratio:4/3;display:grid;place-items:center;background:var(--ph)}
 .mc .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mc .ph svg{width:66%;fill:var(--line)}
 .mc .tx{padding:8px 10px 10px}
 .mc .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .mc b{display:block;font-size:15px;line-height:1.25}
 .mc .m{font-size:13px;color:var(--mute)}
-.mc.un{cursor:default}.mc.un b{color:var(--mute);font-weight:600}
+.mc.un{cursor:default}.mc.un b{color:var(--mute);font-weight:700;letter-spacing:.12em}.mc.un .ph svg{fill:var(--line);opacity:.7}
+.locked{margin-top:18px;padding:18px;border:2px dashed var(--line);border-radius:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;color:var(--mute)}
+.locked .badge{grid-row:span 2;background:var(--line);color:var(--mute)}
+.locked b{color:var(--ink);font-stretch:110%;font-size:17px}
+.dh .built{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .dots{display:flex;gap:4px;margin-top:6px}
 .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(127,127,127,.45);flex:none}
 .empty{padding:28px 18px;border:2px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center}
@@ -131,8 +147,7 @@ dialog::backdrop{background:rgba(8,8,10,.62)}
 .set{margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
 .set summary{cursor:pointer;font-weight:800;font-stretch:110%;min-height:44px;display:flex;align-items:center}
 .set .box{display:grid;gap:12px;max-width:620px;padding:6px 0 10px}
-.set input[type=password]{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--hi);font-size:16px;width:100%}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw}
 .toast[hidden]{display:none}
 .toast button{background:none;border:0;color:var(--red);font-weight:800;cursor:pointer;min-height:36px;padding:0 8px}
 </style>
@@ -146,7 +161,7 @@ dialog::backdrop{background:rgba(8,8,10,.62)}
   <div class="in">
     <div>
       <h1>Autodex</h1>
-      <p>Snap a car. Claude Haiku names the make, model, year and colour, then files it in your dex.</p>
+      <p>Snap a car. Autodex scans it, names the make, model, year and colour, and unlocks it in your dex.</p>
       <span class="pill off" id="pill"><i></i><span id="pillTx">Starting up…</span></span>
     </div>
     <div class="stats" aria-live="polite">
@@ -183,25 +198,16 @@ dialog::backdrop{background:rgba(8,8,10,.62)}
       <div class="recent" id="recent"></div>
     </div>
     <div class="tools">
-      <input type="search" id="q" placeholder="Search makes and models" aria-label="Search makes and models">
-      <select id="show" aria-label="Which makes to show">
-        <option value="all">All makes</option>
-        <option value="caught">Caught only</option>
-      </select>
+      <input type="search" id="q" placeholder="Search your catches" aria-label="Search your catches">
     </div>
     <div id="dex"></div>
 
     <details class="set" id="settings">
       <summary>Settings and backup</summary>
       <div class="box">
-        <div id="keyBox" hidden>
-          <label for="key"><b>Anthropic API key</b></label>
-          <p class="note" style="margin:4px 0 8px">Opened as a plain file, Autodex calls Claude Haiku 5.5 with your own key. The key is kept in this browser only and is sent only to api.anthropic.com. Get one from the <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a>.</p>
-          <div class="row" style="margin:0"><input type="password" id="key" autocomplete="off" placeholder="sk-ant-…" style="flex:1 1 240px"><button class="btn pri sm" id="saveKey" type="button">Save key</button><button class="btn gh sm" id="forgetKey" type="button">Forget</button></div>
-        </div>
         <p class="note" id="whereNote"></p>
         <div class="row" style="margin:0">
-          <button class="btn gh sm" id="exportBtn" type="button" hidden>Export backup</button>
+          <button class="btn gh sm" id="exportBtn" type="button">Export backup</button>
           <label class="btn gh sm"><input class="vh" type="file" accept="application/json,.json" id="importIn">Import backup</label>
           <button class="btn gh sm" id="clearBtn" type="button">Clear dex</button>
         </div>
@@ -213,62 +219,20 @@ dialog::backdrop{background:rgba(8,8,10,.62)}
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
 <div class="toast" id="toast" hidden role="status"><span id="toastTx"></span><button id="toastBtn" type="button" hidden>Undo</button></div>
 
+<script src="catalog.js"></script>
+<script src="scanner.js"></script>
 <script>
 {
-const MODEL = "claude-haiku-5-5";
-const SDK_URLS = ["https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.11.0/+esm", "https://esm.sh/@anthropic-ai/sdk@1.11.0"];
-const BODY = ["sedan","suv","hatchback","coupe","convertible","pickup","wagon","van","other"];
-const INTERIORS = ["Not visible","All black","Black and white","Cream","Other"];
-
-/* Starter catalog: the dex shows these as "not seen yet" until you catch them. Anything else you catch is added. */
-const CATALOG_RAW = {
-"Acura":"Integra|TLX|RDX|MDX|ZDX|NSX",
-"Alfa Romeo":"Giulia|Stelvio|Tonale|4C",
-"Aston Martin":"Vantage|DB11|DB12|DBX|Vanquish",
-"Audi":"A3|A4|A5|A6|A7|A8|Q3|Q4 e-tron|Q5|Q7|Q8|e-tron GT|TT|R8",
-"Bentley":"Continental GT|Flying Spur|Bentayga",
-"BMW":"2 Series|3 Series|4 Series|5 Series|7 Series|8 Series|X1|X3|X5|X7|i4|i5|i7|iX|M2|M3|M4|M5|Z4",
-"Buick":"Encore GX|Envista|Envision|Enclave",
-"Cadillac":"CT4|CT5|XT4|XT5|XT6|Escalade|Lyriq|Optiq",
-"Chevrolet":"Spark|Malibu|Camaro|Corvette|Trax|Trailblazer|Equinox|Blazer|Traverse|Tahoe|Suburban|Colorado|Silverado|Bolt EV",
-"Chrysler":"300|Pacifica",
-"Dodge":"Charger|Challenger|Durango|Hornet",
-"Ferrari":"Roma|296 GTB|SF90 Stradale|F8 Tributo|812 Superfast|Purosangue|12Cilindri",
-"Fiat":"500|500X",
-"Ford":"Mustang|Mustang Mach-E|Fiesta|Focus|Fusion|Escape|Bronco|Bronco Sport|Edge|Explorer|Expedition|Maverick|Ranger|F-150|F-150 Lightning|Super Duty|Transit",
-"Genesis":"G70|G80|G90|GV60|GV70|GV80",
-"GMC":"Terrain|Acadia|Yukon|Canyon|Sierra|Hummer EV",
-"Honda":"Civic|Accord|Insight|Fit|HR-V|CR-V|Passport|Pilot|Ridgeline|Odyssey|Prologue",
-"Hyundai":"Elantra|Sonata|Venue|Kona|Tucson|Santa Fe|Palisade|Santa Cruz|Ioniq 5|Ioniq 6",
-"Infiniti":"Q50|QX50|QX55|QX60|QX80",
-"Jaguar":"XE|XF|F-Type|E-Pace|F-Pace|I-Pace",
-"Jeep":"Renegade|Compass|Cherokee|Grand Cherokee|Wrangler|Gladiator|Wagoneer|Grand Wagoneer",
-"Kia":"Rio|Forte|K5|Stinger|Soul|Seltos|Niro|Sportage|Sorento|Telluride|Carnival|EV6|EV9",
-"Lamborghini":"Huracán|Revuelto|Urus|Aventador",
-"Land Rover":"Defender|Discovery|Discovery Sport|Range Rover|Range Rover Sport|Range Rover Velar|Range Rover Evoque",
-"Lexus":"IS|ES|LS|LC|UX|NX|RX|GX|LX|RZ",
-"Lincoln":"Corsair|Nautilus|Aviator|Navigator",
-"Lucid":"Air|Gravity",
-"Maserati":"Ghibli|Quattroporte|MC20|Grecale|Levante",
-"Mazda":"Mazda3|Mazda6|MX-5 Miata|CX-30|CX-5|CX-50|CX-70|CX-90",
-"McLaren":"Artura|720S|750S|GT",
-"Mercedes-Benz":"A-Class|C-Class|E-Class|S-Class|CLA|CLS|GLA|GLB|GLC|GLE|GLS|G-Class|EQE|EQS|AMG GT|Sprinter",
-"MINI":"Cooper|Countryman|Clubman",
-"Mitsubishi":"Mirage|Eclipse Cross|Outlander|Outlander Sport",
-"Nissan":"Versa|Sentra|Altima|Maxima|Z|GT-R|Kicks|Rogue|Murano|Pathfinder|Armada|Frontier|Titan|Leaf|Ariya",
-"Polestar":"Polestar 2|Polestar 3|Polestar 4",
-"Porsche":"911|718 Boxster|718 Cayman|Panamera|Taycan|Macan|Cayenne",
-"Ram":"1500|2500|ProMaster",
-"Rivian":"R1T|R1S|R2",
-"Rolls-Royce":"Ghost|Phantom|Cullinan|Spectre|Wraith",
-"Subaru":"Impreza|Legacy|WRX|BRZ|Crosstrek|Forester|Outback|Ascent|Solterra",
-"Tesla":"Model S|Model 3|Model X|Model Y|Cybertruck|Roadster",
-"Toyota":"Corolla|Camry|Prius|Crown|GR86|Supra|Corolla Cross|RAV4|Venza|Highlander|Grand Highlander|4Runner|Sequoia|Land Cruiser|Tacoma|Tundra|Sienna|bZ4X",
-"Volkswagen":"Jetta|Passat|Arteon|Golf|GTI|Golf R|Taos|Tiguan|Atlas|Atlas Cross Sport|ID.4|ID. Buzz|Beetle",
-"Volvo":"S60|S90|V60|V90|XC40|XC60|XC90|EX30|EX90"
-};
-const CAT = Object.entries(CATALOG_RAW).map(([make, s]) => ({ make, models: s.split("|") }));
-const MAKE_ALIAS = { mercedes:"Mercedes-Benz", benz:"Mercedes-Benz", mercedesamg:"Mercedes-Benz", vw:"Volkswagen", chevy:"Chevrolet", rangerover:"Land Rover", alfa:"Alfa Romeo", rolls:"Rolls-Royce", landroverrangerover:"Land Rover" };
+/* Scan settings and the full catalog load from scanner.js and catalog.js. */
+const SCAN = globalThis.AUTODEX_SCAN || null;
+const BODY = SCAN ? SCAN.BODY : ["sedan","suv","hatchback","coupe","convertible","pickup","wagon","van","other"];
+const INTERIORS = SCAN ? SCAN.INTERIORS : ["Not visible","All black","Black and white","Cream","Other"];
+const SCAN_URL = document.querySelector('meta[name="autodex-scan-url"]')?.content || "api/scan";
+/* Every make and model the dex can unlock. Only caught ones are ever shown by name. */
+const CATALOG = globalThis.AUTODEX_CATALOG || {};
+const CAT = Object.entries(CATALOG).map(([make, m]) => ({ make, models: Object.keys(m), years: m }));
+const CAT_BY = new Map(CAT.map((c) => [c.make.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""), c]));
+const MAKE_ALIAS = { mercedes:"Mercedes-Benz", benz:"Mercedes-Benz", merc:"Mercedes-Benz", mercedesamg:"Mercedes-Benz", amg:"Mercedes-Benz", vw:"Volkswagen", volkswagon:"Volkswagen", chevy:"Chevrolet", rangerover:"Land Rover", alfa:"Alfa Romeo", rolls:"Rolls-Royce", landroverrangerover:"Land Rover", ds:"DS Automobiles", mini:"MINI", lynkco:"Lynk & Co", citroen:"Citroën", skoda:"Skoda", dodgeram:"Ram", ramtrucks:"Ram", gm:"GMC", mg:"MG", mazdaspeed:"Mazda" };
 
 const $ = (s) => document.querySelector(s);
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
@@ -314,21 +278,28 @@ function parseYears(t) {
 function canonMake(m) {
   const n = norm(m);
   if (!n) return "";
-  const hit = CAT.find((c) => norm(c.make) === n);
+  const hit = CAT_BY.get(n);
   if (hit) return hit.make;
   for (const [k, v] of Object.entries(MAKE_ALIAS)) if (n === k || n.startsWith(k)) return v;
   const seen = sightings.find((s) => norm(s.make) === n);
   return seen ? seen.make : String(m).trim();
 }
 function canonModel(make, model) {
-  let raw = String(model || "").trim();
-  if (norm(raw).startsWith(norm(make)) && norm(raw).length > norm(make).length && !/^mazda\d/i.test(raw.replace(/\s/g, ""))) raw = raw.slice(make.length).trim();
-  const n = norm(raw);
-  const cat = CAT.find((c) => c.make === make);
+  let raw = String(model || "").trim().replace(/\s+/g, " ");
+  const nm = norm(make);
+  if (nm && norm(raw).startsWith(nm) && norm(raw).length > nm.length) {
+    const words = raw.split(" "), mw = String(make).split(/[\s-]+/).length;
+    raw = norm(words.slice(0, mw).join("")) === nm ? words.slice(mw).join(" ") : raw.slice(String(make).length).trim();
+  }
+  const cat = CAT_BY.get(nm);
   const pool = [...(cat ? cat.models : []), ...sightings.filter((s) => s.make === make).map((s) => s.model)];
-  for (const mo of pool) { const k = norm(mo); if (k === n || k === norm(make) + n || k === "model" + n) return mo; }
+  const find = (t) => { const n = norm(t); if (!n) return null; for (const mo of pool) { const k = norm(mo); if (k === n || k === "model" + n) return mo; } return null; };
+  /* "Model 3 Long Range" -> "Model 3", "911 Carrera S" -> "911": the longest leading run of words that is a known model. */
+  const words = raw.split(" ");
+  for (let i = words.length; i > 0; i--) { const hit = find(words.slice(0, i).join(" ")); if (hit) return hit; }
   return raw;
 }
+const builtYears = (make, model) => { const c = CAT_BY.get(norm(make)); if (!c) return null; const k = c.models.find((m) => norm(m) === norm(model)); return k ? c.years[k] : null; };
 
 /* ---------- state ---------- */
 let sightings = [];
@@ -338,7 +309,6 @@ const brain = { kind: "loading", sample: null };
 const openMakes = new Set();
 let lastIdx = new Map();
 let draft = null;
-let pendingFile = null;
 const inArtifact = !!window.claude;
 
 /* ---------- storage: claude.ai db when available, otherwise this browser ---------- */
@@ -374,7 +344,7 @@ function memStore() {
 function cloudStore(db, uid) {
   const col = db.collection("data/users/" + uid);
   return {
-    where: "Saved to your Claude account, private to you. It follows you to any device where you open this page.",
+    where: "Saved to your account, private to you. It follows you to any device where you open this page.",
     subscribe(f) {
       const t = setTimeout(() => note("Can't reach your saved dex yet. New catches will still save."), 10000);
       col.onSnapshot((snap) => { if (!snap.metadata.fromCache) { clearTimeout(t); note(""); } f(snap.docs.map((d) => d.data())); },
@@ -393,74 +363,34 @@ async function initStore() {
   try { if (!window.indexedDB) throw 0; const s = idbStore(); return s; } catch { return memStore(); }
 }
 
-/* ---------- Claude ---------- */
+/* ---------- scanner ---------- */
 async function initBrain() {
   if (inArtifact) {
     const s = await claude.use("sample");
     const lim = s ? await s.limits().catch(() => null) : null;
-    if (s && lim && lim.images) { brain.kind = "claude"; brain.sample = s; }
+    if (s && lim && lim.images && SCAN) { brain.kind = "sample"; brain.sample = s; }
     else brain.kind = "none";
-  } else brain.kind = "api";
+    return;
+  }
+  if (location.protocol === "file:" && !document.querySelector('meta[name="autodex-scan-url"]')) { brain.kind = "offline"; return; }
+  try {
+    const r = await fetch(SCAN_URL, { method: "GET", cache: "no-store" });
+    const j = r.ok ? await r.json() : null;
+    brain.kind = j && j.ok ? (j.ready ? "server" : "unset") : "offline";
+  } catch { brain.kind = "offline"; }
 }
-const getKey = () => { try { return localStorage.getItem("autodex-key") || ""; } catch { return ""; } };
 function setPill() {
-  const p = $("#pill"), t = $("#pillTx");
   const map = {
     loading: ["Starting up…", true],
-    claude: ["Haiku 5.5 · uses your Claude account", false],
-    api: getKey() ? ["Haiku 5.5 · your API key", false] : ["Add an API key in Settings to scan", true],
-    none: ["Photo ID isn't available in this view", true],
+    sample: ["Scanner ready", false],
+    server: ["Scanner ready", false],
+    unset: ["Scanner isn't switched on yet", true],
+    offline: ["Scanner offline", true],
+    none: ["Scanning isn't available in this view", true],
   };
-  const [tx, off] = map[brain.kind];
-  t.textContent = tx; p.classList.toggle("off", off);
-  $("#keyBox").hidden = brain.kind !== "api";
+  const [tx, off] = map[brain.kind] || map.offline;
+  $("#pillTx").textContent = tx; $("#pill").classList.toggle("off", off);
   $("#exportBtn").hidden = inArtifact;
-}
-
-const CAR_SCHEMA = {
-  type: "object", additionalProperties: false,
-  required: ["isCar","make","model","trim","bodyStyle","yearFrom","yearTo","colorName","paintName","colorHex","interior","confidence","clue"],
-  properties: {
-    isCar: { type: "boolean" }, make: { type: "string" }, model: { type: "string" }, trim: { type: "string" },
-    bodyStyle: { type: "string", enum: BODY }, yearFrom: { type: "integer" }, yearTo: { type: "integer" },
-    colorName: { type: "string" }, paintName: { type: "string" }, colorHex: { type: "string" },
-    interior: { type: "object", additionalProperties: false, required: ["visible","color","details"],
-      properties: { visible: { type: "boolean" }, color: { type: "string", enum: INTERIORS }, details: { type: "string" } } },
-    confidence: { type: "string", enum: ["high","medium","low"] }, clue: { type: "string" },
-  },
-};
-const INTERIOR_SCHEMA = {
-  type: "object", additionalProperties: false, required: ["isInterior","color","details"],
-  properties: { isInterior: { type: "boolean" }, color: { type: "string", enum: INTERIORS }, details: { type: "string" } },
-};
-function carPrompt() {
-  return `You are the identification engine of Autodex, a car-spotting collection app. Identify the main car in the photo.
-- make: the manufacturer. Use the catalog spelling below when it is listed.
-- model: the base model name only, without the make or trim (for example "Model 3", "F-150", "3 Series", "Civic"). Use the catalog spelling when the model is listed; otherwise give the real model name.
-- trim: generation, trim or variant if you can tell (for example "Highland", "Long Range", "Type R", "M Sport"), else "".
-- yearFrom, yearTo: the model-year range this exact generation and styling could be, as narrow as the visible details allow.
-- colorName: the plain colour ("White", "Dark grey", "Blue"). paintName: the maker's paint name only if you are fairly sure, else "". colorHex: a #rrggbb swatch of the paint as it looks.
-- bodyStyle: one of ${BODY.join(", ")}.
-- interior: only for a Tesla whose interior can be seen (through the windows, or an interior photo). color is one of ${INTERIORS.map((x) => `"${x}"`).join(", ")}; details is a short note on seats, trim, steering wheel or yoke and screen. For anything else: visible false, color "Not visible", details "".
-- confidence: high, medium or low. clue: one short sentence naming the detail that gave it away (grille, lights, badge, shape).
-- If there is no car in the photo, set isCar false, strings "", years 0, bodyStyle "other".
-Catalog:
-${CAT.map((c) => c.make + ": " + c.models.join(", ")).join("\n")}`;
-}
-const CAR_SHAPE = `\nReply with only one JSON object with exactly these keys, like: {"isCar":true,"make":"Honda","model":"Civic","trim":"Sport","bodyStyle":"sedan","yearFrom":2022,"yearTo":2024,"colorName":"Blue","paintName":"Aegean Blue Metallic","colorHex":"#2f4f8f","interior":{"visible":false,"color":"Not visible","details":""},"confidence":"high","clue":"Thin full-width grille bar and hexagon fog-light trim"}`;
-function interiorPrompt(model) {
-  return `This should be a photo of the inside of a Tesla ${model || ""}. Describe its interior for a car-spotting log.
-- isInterior: false if this is not a car interior.
-- color: one of ${INTERIORS.map((x) => `"${x}"`).join(", ")} for the seat colour scheme.
-- details: one short sentence: seat colour, dash trim (wood, carbon, textile, white), steering wheel or yoke, screen layout, ambient lighting, and which refresh it looks like if you can tell.`;
-}
-const INTERIOR_SHAPE = `\nReply with only one JSON object like: {"isInterior":true,"color":"Black and white","details":"White seats, textile dash with ambient light strip, round wheel, single centre screen (Highland)"}`;
-
-let SDK = null;
-async function loadSDK() {
-  if (SDK) return SDK;
-  for (const u of SDK_URLS) { try { const m = await import(u); SDK = m.default || m.Anthropic; if (SDK) return SDK; } catch {} }
-  throw { code: "sdk_load" };
 }
 function parseJSON(t) {
   try { return JSON.parse(t); } catch {}
@@ -468,54 +398,41 @@ function parseJSON(t) {
   if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} }
   throw { code: "invalid_json" };
 }
-async function askApi(blob, prompt, schema) {
-  const key = getKey();
-  if (!key) throw { code: "no_key" };
-  const Anthropic = await loadSDK();
-  const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
-  const data = await blobToBase64(blob);
-  const params = {
-    model: MODEL, max_tokens: 4000,
-    output_config: { effort: "low", format: { type: "json_schema", schema } },
-    messages: [{ role: "user", content: [
-      { type: "image", source: { type: "base64", media_type: "image/jpeg", data } },
-      { type: "text", text: prompt },
-    ] }],
-  };
-  let res;
-  try { res = await client.messages.create(params); }
-  catch (e) {
-    if (e && e.status === 400 && /format|schema|output_config/i.test(String(e.message))) {
-      params.output_config = { effort: "low" };
-      params.messages[0].content[1].text += "\nReply with only the JSON object.";
-      res = await client.messages.create(params);
-    } else throw e;
-  }
-  if (res.stop_reason === "refusal") throw { code: "refused" };
-  if (res.stop_reason === "max_tokens") throw { code: "invalid_json" };
-  return parseJSON(res.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
+async function askServer(blob, kind, model) {
+  const image = await blobToBase64(blob);
+  let r;
+  try { r = await fetch(SCAN_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, image, model: model || "" }) }); }
+  catch { throw { code: "offline" }; }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || !j.result) throw { code: (j && j.error) || "busy", status: r.status };
+  return j.result;
 }
-async function ask(blob, prompt, schema, shape) {
-  if (brain.kind === "claude") return brain.sample.json(prompt + shape, { images: [blob], model: MODEL, modelTier: "quick" });
-  if (brain.kind === "api") return askApi(blob, prompt, schema);
+/* kind is "car" or "interior"; model is the car's model, for interiors. */
+async function ask(blob, kind, model) {
+  if (brain.kind === "server" || brain.kind === "unset" || brain.kind === "offline") {
+    if (brain.kind === "offline" && location.protocol === "file:") throw { code: "offline" };
+    return askServer(blob, kind, model);
+  }
+  if (brain.kind === "sample") {
+    const prompt = kind === "car" ? SCAN.carPrompt(CAT.map((c) => c.make)) + SCAN.CAR_SHAPE : SCAN.interiorPrompt(model) + SCAN.INTERIOR_SHAPE;
+    return brain.sample.json(prompt, { images: [blob], modelTier: "quick" });
+  }
   throw { code: "unavailable" };
 }
 function errText(e) {
   const c = e && e.code, st = e && e.status;
-  if (c === "no_key") return "Add your Anthropic API key in Settings below, then the scan runs.";
-  if (c === "sdk_load") return "Couldn't load the Claude SDK. Check your internet connection and try again.";
-  if (c === "not_granted" || c === "sampling_disabled" || c === "images_unavailable") return "Claude isn't allowed for this page, so photos can't be identified here.";
-  if (c === "rate_limited" || st === 429) return "Claude is rate-limited right now. Wait a minute and try again.";
-  if (c === "session_expired") return "Your Claude session ended. Sign in again, then retry.";
-  if (c === "image_rejected") return "That image couldn't be read. Try a JPEG or PNG.";
-  if (c === "refused") return "Claude declined to look at that photo. Try another.";
-  if (c === "invalid_json" || c === "empty_completion") return "Claude's answer came back garbled. Try again.";
-  if (c === "unavailable") return "Photo ID isn't available in this view.";
+  if (c === "not_configured") return "The scanner isn't switched on yet. Its owner needs to add the scanner key on the server.";
+  if (c === "offline") return location.protocol === "file:" ? "The scanner runs on the Autodex website, so it can't scan from a saved copy of the page." : "Couldn't reach the scanner. Check your connection and try again.";
+  if (c === "not_granted" || c === "sampling_disabled" || c === "images_unavailable") return "Scanning isn't allowed in this view.";
+  if (c === "rate_limited" || st === 429) return "Lots of scans just now. Wait a minute and try again.";
+  if (c === "session_expired") return "Your session ended. Sign in again, then retry.";
+  if (c === "image_rejected" || c === "too_large") return "That image couldn't be read. Try another photo.";
+  if (c === "refused") return "The scanner couldn't use that photo. Try another.";
+  if (c === "invalid_json" || c === "empty_completion") return "The scan came back garbled. Try again.";
+  if (c === "unavailable") return "Scanning isn't available in this view.";
   if (c === "decode") return "That file couldn't be opened as an image. HEIC photos may need converting to JPEG.";
-  if (st === 401 || st === 403) return "That API key was rejected. Check it in Settings.";
-  if (st === 529 || st >= 500) return "Claude is busy. Try again in a moment.";
-  if (e && e.name === "APIConnectionError") return "Couldn't reach Claude. Check your connection.";
-  return "Something went wrong" + (e && e.message ? ": " + e.message : ".");
+  if (c === "busy" || st >= 500) return "The scanner is busy. Try again in a moment.";
+  return "Something went wrong. Try again.";
 }
 
 /* ---------- images ---------- */
@@ -550,27 +467,19 @@ async function onPhoto(file) {
   if (!file) return;
   await brainReady;
   if (file.type && !file.type.startsWith("image/")) { setStatus("That file isn't a photo.", true); return; }
-  if (brain.kind === "api" && !getKey()) {
-    pendingFile = file;
-    showPhoto(URL.createObjectURL(file));
-    setStatus(errText({ code: "no_key" }), true);
-    $("#settings").open = true; $("#key").focus();
-    return;
-  }
-  pendingFile = null;
   $("#result").replaceChildren();
   draft = null;
   const vf = $("#vf");
   try {
     showPhoto(URL.createObjectURL(file));
     vf.classList.add("busy");
-    setStatus("Haiku is looking at your car…");
+    setStatus("Scanning…");
     const bmp = await loadBitmap(file);
     const full = await toJpeg(bmp, 1568, 0.85);
     const thumb = await blobToDataURL(await toJpeg(bmp, 480, 0.72));
     if (bmp.close) bmp.close();
     showPhoto(thumb);
-    const r = await ask(full, carPrompt(), CAR_SCHEMA, CAR_SHAPE);
+    const r = await ask(full, "car");
     if (!r || !r.isCar || !String(r.make || "").trim()) { setStatus("No car found in that one. Try getting the whole car in frame.", true); return; }
     draft = makeDraft(r, thumb);
     setStatus("");
@@ -636,9 +545,10 @@ function entryForm(d, o) {
   const id = (k) => "f-" + d.id + "-" + k;
   const field = (label, key, input, cls) => h("label", { class: cls || null, for: id(key) }, label, input);
   const inp = (key, val, extra) => h("input", Object.assign({ id: id(key), value: val || "", autocomplete: "off" }, extra || {}));
-  const makeList = h("datalist", { id: id("ml") }, [...new Set([...CAT.map((c) => c.make), ...sightings.map((s) => s.make)])].sort().map((m) => h("option", { value: m })));
+  /* Suggestions only list what you've already caught, so the form never spoils a locked car. */
+  const makeList = h("datalist", { id: id("ml") }, [...new Set(sightings.map((s) => s.make))].sort().map((m) => h("option", { value: m })));
   const modelList = h("datalist", { id: id("mol") });
-  const fillModels = () => { const c = CAT.find((x) => x.make === canonMake(fMake.value)); modelList.replaceChildren(...(c ? c.models : []).map((m) => h("option", { value: m }))); };
+  const fillModels = () => { const mk = canonMake(fMake.value); modelList.replaceChildren(...[...new Set(sightings.filter((s) => s.make === mk).map((s) => s.model))].sort().map((m) => h("option", { value: m }))); };
   const fMake = inp("make", d.make, { list: id("ml"), required: true });
   const fModel = inp("model", d.model, { list: id("mol"), required: true });
   const fTrim = inp("trim", d.trim, { placeholder: "e.g. Long Range" });
@@ -657,13 +567,13 @@ function entryForm(d, o) {
   ipIn.addEventListener("change", async () => {
     const f = ipIn.files[0]; ipIn.value = "";
     if (!f) return;
-    ipNote.textContent = "Haiku is looking at the interior…";
+    ipNote.textContent = "Scanning the interior…";
     try {
       const bmp = await loadBitmap(f);
       const full = await toJpeg(bmp, 1568, 0.85);
       d.interiorPhoto = await blobToDataURL(await toJpeg(bmp, 360, 0.7));
       showIp();
-      const r = await ask(full, interiorPrompt(fModel.value), INTERIOR_SCHEMA, INTERIOR_SHAPE);
+      const r = await ask(full, "interior", fModel.value);
       if (r && r.isInterior === false) { ipNote.textContent = "That doesn't look like a car interior."; return; }
       if (INTERIORS.includes(r.color)) fInt.value = r.color;
       fIntD.value = String(r.details || fIntD.value);
@@ -676,7 +586,7 @@ function entryForm(d, o) {
     h("div", { class: "ip" }, ipImg, h("label", { class: "btn gh sm" }, ipIn, d.interiorPhoto ? "Replace interior photo" : "Add interior photo"), ipNote));
   function sync() {
     d.make = canonMake(fMake.value) || fMake.value.trim();
-    d.model = fModel.value.trim();
+    d.model = canonModel(d.make, fModel.value) || fModel.value.trim();
     d.trim = fTrim.value.trim();
     [d.yearFrom, d.yearTo] = parseYears(fYear.value);
     d.colorName = fColor.value.trim(); d.paintName = fPaint.value.trim(); d.colorHex = fHex.value;
@@ -706,6 +616,7 @@ function entryForm(d, o) {
 function buildIndex() {
   const makes = new Map();
   for (const c of CAT) makes.set(norm(c.make), { make: c.make, models: new Map(c.models.map((m) => [norm(m), { model: m, list: [] }])) });
+  /* A catch is filed under its catalog spelling, so "model 3" and "Model 3" share one slot. */
   let n = 0;
   for (const s of [...sightings].sort((a, b) => a.createdAt - b.createdAt)) {
     const mk = norm(s.make);
@@ -723,48 +634,61 @@ function renderDex() {
   lastIdx = idx;
   let total = 0, caughtModels = 0, caughtMakes = 0;
   for (const M of idx.values()) { const c = [...M.models.values()].filter((x) => x.list.length).length; total += M.models.size; caughtModels += c; if (c) caughtMakes++; }
+  const pct = total ? (caughtModels / total) * 100 : 0;
   $("#sSeen").textContent = sightings.length;
   $("#sModels").textContent = caughtModels;
   $("#sMakes").textContent = caughtMakes;
-  $("#sPct").textContent = (total ? Math.round((caughtModels / total) * 1000) / 10 : 0) + "%";
-  $("#dexNote").textContent = caughtModels + " of " + total + " models";
+  $("#sPct").textContent = (pct > 0 && pct < 0.1 ? "<0.1" : Math.round(pct * 10) / 10) + "%";
+  $("#dexNote").textContent = caughtModels + " of " + total.toLocaleString() + " models unlocked";
 
   const recent = [...sightings].sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
   $("#recentWrap").hidden = !recent.length;
   $("#recent").replaceChildren(...recent.map((s) => h("button", { type: "button", onclick: () => openModel(s.make, s.model), "aria-label": s.make + " " + s.model },
     h("img", { src: s.photo || "", alt: "" }), h("span", { text: s.make + " " + s.model }))));
 
-  const q = norm($("#q").value), only = $("#show").value === "caught";
-  let rows = [...idx.values()].map((M) => {
+  /* Only makes you've caught something from are shown. Search only looks at what you've caught. */
+  const q = norm($("#q").value);
+  const rows = [...idx.values()].map((M) => {
     const models = [...M.models.values()];
     const caught = models.filter((x) => x.list.length);
-    let shown = only ? caught : models;
-    if (q && !norm(M.make).includes(q)) shown = shown.filter((x) => norm(x.model).includes(q));
-    else if (q) shown = models.filter((x) => !only || x.list.length);
-    return { M, models, caught, shown };
-  }).filter((r) => r.shown.length && (!only || r.caught.length));
-  rows.sort((a, b) => (b.caught.length > 0) - (a.caught.length > 0) || b.caught.length - a.caught.length || a.M.make.localeCompare(b.M.make));
+    const hitMake = q && norm(M.make).includes(q);
+    const hits = q && !hitMake ? caught.filter((x) => norm(x.model).includes(q) || norm(M.make + x.model).includes(q)) : null;
+    return { M, models, caught, hits };
+  }).filter((r) => r.caught.length && (!q || !r.hits || r.hits.length));
+  rows.sort((a, b) => b.caught.length - a.caught.length || a.M.make.localeCompare(b.M.make));
+  const lockedMakes = idx.size - caughtMakes;
   const dex = $("#dex");
-  if (!rows.length) {
-    dex.replaceChildren(h("div", { class: "empty", text: q ? "Nothing matches that search." : only ? "Nothing caught yet. Snap your first car with the scanner." : "No makes to show." }));
-    return;
-  }
-  dex.replaceChildren(...rows.map(({ M, models, caught, shown }) => {
-    const pct = Math.round((caught.length / models.length) * 100);
-    const lit = caught.length > 0;
-    const sorted = [...shown].sort((a, b) => (b.list.length > 0) - (a.list.length > 0) || (a.no || 0) - (b.no || 0));
-    const det = h("details", { class: "mk" + (lit ? "" : " none"), open: !!q || openMakes.has(M.make) },
+  const lockedBox = h("div", { class: "locked" },
+    h("span", { class: "badge", text: "?" }),
+    h("b", { text: caughtMakes ? lockedMakes + " more makes to discover" : "Your dex is locked" }),
+    h("span", { text: caughtMakes ? "Keep spotting. Each new make unlocks the moment you catch one of its cars." : idx.size + " makes and " + total.toLocaleString() + " models are hiding in here. Snap a car to unlock your first." }));
+  if (!rows.length) { dex.replaceChildren(q ? h("div", { class: "empty", text: "None of your catches match that search." }) : lockedBox); return; }
+  dex.replaceChildren(...rows.map(({ M, models, caught, hits }) => {
+    const pctM = Math.max(1, Math.round((caught.length / models.length) * 100));
+    const sightN = caught.reduce((n, x) => n + x.list.length, 0);
+    const grid = h("div", { class: "grid" });
+    /* Cards are built when a make is opened: a big make can hold a hundred locked slots. */
+    const fill = () => {
+      if (grid.childElementCount) return;
+      const got = [...(hits || caught)].sort((a, b) => a.no - b.no);
+      grid.append(...got.map((mo) => modelCard(M, mo)));
+      if (!hits) grid.append(...models.filter((x) => !x.list.length).map(() => lockedCard()));
+    };
+    const det = h("details", { class: "mk", open: !!q || openMakes.has(M.make) },
       h("summary", {},
         h("span", { class: "badge", style: "background:hsl(" + hue(M.make) + " 52% 36%)", text: monogram(M.make) }),
-        h("span", { class: "nm" }, M.make, h("span", { class: "sub", text: lit ? caught.reduce((n, x) => n + x.list.length, 0) + " sightings" : "Not seen yet" })),
-        h("span", { class: "cnt" }, caught.length + " / " + models.length, h("span", { class: "bar" }, h("i", { style: "width:" + pct + "%" })))),
-      h("div", { class: "grid" }, sorted.map((mo) => modelCard(M, mo))));
-    det.addEventListener("toggle", () => { if (!norm($("#q").value)) det.open ? openMakes.add(M.make) : openMakes.delete(M.make); });
+        h("span", { class: "nm" }, M.make, h("span", { class: "sub", text: sightN + (sightN === 1 ? " sighting" : " sightings") })),
+        h("span", { class: "cnt" }, caught.length + " / " + models.length, h("span", { class: "bar" }, h("i", { style: "width:" + pctM + "%" })))),
+      grid);
+    if (det.open) fill();
+    det.addEventListener("toggle", () => { if (det.open) fill(); if (!norm($("#q").value)) det.open ? openMakes.add(M.make) : openMakes.delete(M.make); });
     return det;
-  }));
+  }), q ? "" : lockedBox);
+}
+function lockedCard() {
+  return h("div", { class: "mc un", "aria-label": "Locked model" }, h("div", { class: "ph" }, carIcon()), h("div", { class: "tx" }, h("span", { class: "n", text: "#???" }), h("b", { text: "???" }), h("span", { class: "m", text: "Not found yet" })));
 }
 function modelCard(M, mo) {
-  if (!mo.list.length) return h("div", { class: "mc un" }, h("div", { class: "ph" }, carIcon()), h("div", { class: "tx" }, h("span", { class: "n", text: "#???" }), h("b", { text: mo.model }), h("span", { class: "m", text: "Not seen yet" })));
   const last = mo.list[mo.list.length - 1];
   const ys = mo.list.flatMap((s) => [s.yearFrom, s.yearTo]).filter(Boolean);
   const cols = [...new Set(mo.list.map((s) => safeHex(s.colorHex)))].slice(0, 6);
@@ -790,7 +714,8 @@ function renderModel(editId) {
   const list = [...mo.list].sort((a, b) => b.createdAt - a.createdAt);
   dlg.replaceChildren(
     h("div", { class: "dh" },
-      h("div", {}, h("small", { text: pad(mo.no) + " · " + dlgKey[0] }), h("h3", { id: "dlgTitle", text: mo.model })),
+      h("div", {}, h("small", { text: pad(mo.no) + " · " + dlgKey[0] }), h("h3", { id: "dlgTitle", text: mo.model }),
+        (() => { const y = builtYears(dlgKey[0], mo.model); return y && y[0] ? h("span", { class: "built", text: "Built " + (y[1] >= new Date().getFullYear() ? y[0] + " to today" : fmtYears(y[0], y[1])) }) : null; })()),
       h("button", { class: "btn sm", type: "button", style: "background:rgba(0,0,0,.25);color:#fff", text: "Close", onclick: () => dlg.close() })),
     h("div", { class: "db" }, list.map((s) => s.id === editId ? editItem(s) : sightItem(s))));
 }
@@ -847,14 +772,6 @@ function toast(t, undo) {
 function note(t) { $("#whereNote").textContent = t || (store ? store.where : ""); }
 
 /* ---------- settings ---------- */
-$("#saveKey").addEventListener("click", () => {
-  const v = $("#key").value.trim();
-  if (!v) return;
-  try { localStorage.setItem("autodex-key", v); } catch { toast("This browser won't store the key."); return; }
-  $("#key").value = ""; setPill(); toast("Key saved in this browser.");
-  if (pendingFile) onPhoto(pendingFile);
-});
-$("#forgetKey").addEventListener("click", () => { try { localStorage.removeItem("autodex-key"); } catch {} setPill(); toast("Key removed."); });
 $("#exportBtn").addEventListener("click", () => {
   const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(sightings, null, 1)], { type: "application/json" })), download: "autodex-backup.json" });
   document.body.append(a); a.click(); a.remove();
@@ -897,7 +814,6 @@ scanEl.addEventListener("dragover", (e) => { e.preventDefault(); });
 scanEl.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) onPhoto(f); });
 document.addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/")); if (f) onPhoto(f); });
 $("#q").addEventListener("input", renderDex);
-$("#show").addEventListener("change", renderDex);
 dlg.addEventListener("close", () => { dlgKey = null; });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 

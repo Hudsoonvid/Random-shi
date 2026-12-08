@@ -1,0 +1,10 @@
+{
+  "name": "autodex",
+  "private": true,
+  "type": "module",
+  "description": "Autodex car-spotting dex. Static page plus one serverless scan function.",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.11.0"
+  }
+}
