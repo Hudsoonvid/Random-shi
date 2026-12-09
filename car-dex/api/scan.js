@@ -5,24 +5,26 @@ import Anthropic from "@anthropic-ai/sdk";
 import "../scanner.js";
 import "../catalog.js";
 
-const { CAR_SCHEMA, INTERIOR_SCHEMA, carPrompt, interiorPrompt } = globalThis.AUTODEX_SCAN;
+const { CAR_SCHEMA, INTERIOR_SCHEMA, SPECS_SCHEMA, carPrompt, interiorPrompt, specsPrompt } = globalThis.AUTODEX_SCAN;
 const MAKES = Object.keys(globalThis.AUTODEX_CATALOG || {});
 const MODEL = process.env.AUTODEX_MODEL || "claude-haiku-5-5";
 const MAX_IMAGE_CHARS = 3_000_000; // base64 of a ~2.2 MB JPEG; the page sends ~1568px images well under this
-const PER_IP = { limit: +process.env.AUTODEX_PER_IP || 20, windowMs: 10 * 60 * 1000 };
+const WINDOW_MS = 10 * 60 * 1000;
+const PER_IP = { scan: +process.env.AUTODEX_PER_IP || 20, specs: +process.env.AUTODEX_SPECS_PER_IP || 30 };
+const MAX_SPEC_CARS = 25;
 const PER_INSTANCE_HOURLY = +process.env.AUTODEX_HOURLY || 400;
 
 let client = null;
-const hits = new Map(); // ip -> [timestamps]; best effort, per warm instance
+const hits = new Map(); // "bucket:ip" -> [timestamps]; best effort, per warm instance
 let hourStart = Date.now(), hourCount = 0;
 
-function limited(ip) {
-  const now = Date.now();
+function limited(ip, bucket) {
+  const now = Date.now(), key = bucket + ":" + ip;
   if (now - hourStart > 3600_000) { hourStart = now; hourCount = 0; }
   if (hourCount >= PER_INSTANCE_HOURLY) return true;
-  const list = (hits.get(ip) || []).filter((t) => now - t < PER_IP.windowMs);
-  if (list.length >= PER_IP.limit) { hits.set(ip, list); return true; }
-  list.push(now); hits.set(ip, list); hourCount++;
+  const list = (hits.get(key) || []).filter((t) => now - t < WINDOW_MS);
+  if (list.length >= PER_IP[bucket]) { hits.set(key, list); return true; }
+  list.push(now); hits.set(key, list); hourCount++;
   if (hits.size > 5000) hits.clear();
   return false;
 }
@@ -62,27 +64,38 @@ export default async function handler(req, res) {
   if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: "not_configured" });
 
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
-  if (limited(ip)) return send(res, 429, { error: "rate_limited" });
 
   let body;
   try { body = await readBody(req); } catch (e) { return send(res, e && e.status === 413 ? 413 : 400, { error: e && e.status === 413 ? "too_large" : "bad_request" }); }
   const kind = body && body.kind;
-  const image = body && body.image;
-  if (kind !== "car" && kind !== "interior") return send(res, 400, { error: "bad_request" });
-  if (typeof image !== "string" || !image.startsWith("/9j/")) return send(res, 400, { error: "image_rejected" });
-  if (image.length > MAX_IMAGE_CHARS) return send(res, 413, { error: "too_large" });
-  if (!/^[A-Za-z0-9+/]+=*$/.test(image)) return send(res, 400, { error: "image_rejected" });
+  const clean = (v, n) => (typeof v === "string" ? v.replace(/[^\p{L}\p{N} .,:#&'()+\/-]/gu, "").slice(0, n) : "");
+  let content, schema, maxTokens;
+  if (kind === "car" || kind === "interior") {
+    const image = body.image;
+    if (typeof image !== "string" || !image.startsWith("/9j/")) return send(res, 400, { error: "image_rejected" });
+    if (image.length > MAX_IMAGE_CHARS) return send(res, 413, { error: "too_large" });
+    if (!/^[A-Za-z0-9+/]+=*$/.test(image)) return send(res, 400, { error: "image_rejected" });
+    if (limited(ip, "scan")) return send(res, 429, { error: "rate_limited" });
+    const prompt = kind === "car" ? carPrompt(MAKES) : interiorPrompt(clean(body.model, 60));
+    content = [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } }, { type: "text", text: prompt }];
+    schema = kind === "car" ? CAR_SCHEMA : INTERIOR_SCHEMA;
+    maxTokens = 4000;
+  } else if (kind === "specs") {
+    const cars = Array.isArray(body.cars) ? body.cars.slice(0, MAX_SPEC_CARS + 1) : [];
+    if (!cars.length || cars.length > MAX_SPEC_CARS) return send(res, 400, { error: "bad_request" });
+    const list = cars.map((c) => ({ make: clean(c && c.make, 40), model: clean(c && c.model, 60), trim: clean(c && c.trim, 60), year: clean(String((c && c.year) || ""), 12) }));
+    if (list.some((c) => !c.make || !c.model)) return send(res, 400, { error: "bad_request" });
+    if (limited(ip, "specs")) return send(res, 429, { error: "rate_limited" });
+    content = [{ type: "text", text: specsPrompt(list) }];
+    schema = SPECS_SCHEMA;
+    maxTokens = 8000;
+  } else return send(res, 400, { error: "bad_request" });
 
-  const prompt = kind === "car" ? carPrompt(MAKES) : interiorPrompt(typeof body.model === "string" ? body.model.replace(/[^\w .\-]/g, "") : "");
-  const schema = kind === "car" ? CAR_SCHEMA : INTERIOR_SCHEMA;
   client ||= new Anthropic({ maxRetries: 1, timeout: 25_000 });
   const params = {
-    model: MODEL, max_tokens: 4000,
+    model: MODEL, max_tokens: maxTokens,
     output_config: { effort: "low", format: { type: "json_schema", schema } },
-    messages: [{ role: "user", content: [
-      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
-      { type: "text", text: prompt },
-    ] }],
+    messages: [{ role: "user", content }],
   };
 
   try {
@@ -91,7 +104,8 @@ export default async function handler(req, res) {
     catch (e) {
       if (e && e.status === 400 && /format|schema|output_config/i.test(String(e.message))) {
         params.output_config = { effort: "low" };
-        params.messages[0].content[1].text += "\nReply with only the JSON object.";
+        const last = params.messages[0].content[params.messages[0].content.length - 1];
+        last.text += "\nReply with only the JSON object.";
         msg = await client.messages.create(params);
       } else throw e;
     }

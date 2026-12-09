@@ -126,6 +126,66 @@ details.mk:last-child{border-bottom:1px solid var(--line)}
 .locked .badge{grid-row:span 2;background:var(--line);color:var(--mute)}
 .locked b{color:var(--ink);font-stretch:110%;font-size:17px}
 .dh .built{display:block;margin-top:4px;font-size:14px;opacity:.9}
+.dexh .side{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.tag.dev{background:#2b2e36;color:#ffd166}
+.mc .n .tag{font-size:10px;padding:1px 7px;vertical-align:1px}
+.credit{font-size:12px;color:var(--mute);margin:4px 0 0;line-height:1.4}
+.credit a{color:inherit}
+/* Race and dev dialogs */
+dialog.full{width:min(1120px,100vw);max-width:100vw;height:min(920px,100dvh);max-height:100dvh}
+dialog.full[open]{display:flex;flex-direction:column}
+@media(max-width:700px){dialog.full{border-radius:0;width:100vw;height:100dvh}}
+.rb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 18px calc(22px + env(safe-area-inset-bottom,0px));display:grid;gap:18px;align-content:start}
+.rb h4{margin:0 0 8px;font-size:15px;font-stretch:112%;font-weight:850}
+.rb .bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--hi);font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rb select,.rb input[type=search]{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--hi);font-size:16px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.pick{position:relative;display:block;width:100%;border:3px solid transparent;border-radius:14px;padding:0;overflow:hidden;background:var(--card);text-align:left;cursor:pointer}
+.pick[aria-pressed=true]{border-color:var(--red)}
+.pick[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900}
+.pick .ph{aspect-ratio:4/3;display:grid;place-items:center;background:var(--ph)}
+.pick .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pick .ph svg{width:66%;fill:var(--line)}
+.pick span{display:block;padding:6px 9px 9px;font-size:13px;font-weight:700;line-height:1.25}
+.pick small{display:block;font-weight:400;color:var(--mute)}
+.stage{display:grid;gap:12px}
+.tree{display:flex;gap:12px;justify-content:center;align-items:center;min-height:34px}
+.tree i{width:28px;height:28px;border-radius:50%;background:#3a3d45;transition:background .08s}
+.tree i.a.on{background:#ffb703;box-shadow:0 0 16px #ffb703}
+.tree i.g.on{background:#27d46b;box-shadow:0 0 18px #27d46b}
+.tree i.r.on{background:#ff2a1f;box-shadow:0 0 18px #ff2a1f}
+.track{position:relative;background:#26292f;border-radius:14px;overflow:hidden;padding:6px 0;box-shadow:inset 0 0 0 2px #1a1c21}
+.track::before{content:"";position:absolute;top:0;bottom:0;right:28px;width:14px;background:repeating-conic-gradient(#f4f4f4 0 25%,#16181d 0 50%) 0 0/14px 14px;opacity:.9}
+.lane{position:relative;height:70px;border-bottom:2px dashed rgba(255,255,255,.22)}
+.lane:last-child{border-bottom:0}
+.lane .car{position:absolute;left:8px;top:7px;z-index:2;will-change:transform}
+.lane .car img,.lane .car .ph{display:block;width:84px;height:56px;object-fit:cover;border-radius:9px;border:3px solid var(--c,#fff);background:#3a3d45}
+.lane .car .ph{display:grid;place-items:center}.lane .car .ph svg{width:70%;fill:#5b606c}
+.lane .lbl{position:absolute;z-index:1;left:104px;top:8px;font-size:12px;font-weight:700;color:rgba(232,233,236,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 200px);pointer-events:none}
+.lane .spd{position:absolute;right:52px;bottom:8px;font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+.lane.me .lbl::after{content:" · you";color:#ffd166}
+.lane.done .spd{color:#ffd166}
+.track.compact .lane{height:36px}
+.track.compact .lane .car{top:4px}
+.track.compact .lane .car img,.track.compact .lane .car .ph{width:42px;height:28px;border-width:2px;border-radius:6px}
+.track.compact .lane .lbl{left:58px;top:9px;font-size:11px}
+.track.compact .lane .spd{bottom:9px;font-size:11px}
+.go{min-height:68px;font-size:24px;width:100%;letter-spacing:.04em}
+.rmsg{text-align:center;font-weight:800;font-stretch:112%;min-height:1.5em;margin:0}
+.results{display:grid;gap:8px}
+.rr{display:grid;grid-template-columns:34px 84px minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px;border-radius:12px;background:var(--card)}
+.rr .pos{font-size:22px;font-weight:900;font-stretch:120%;text-align:center}
+.rr:first-child{box-shadow:inset 0 0 0 2px var(--red)}
+.rr img,.rr .ph{width:84px;height:56px;object-fit:cover;border-radius:8px;display:grid;place-items:center;background:var(--ph)}
+.rr .ph svg{width:70%;fill:var(--line)}
+.rr b{display:block;font-size:15px;line-height:1.25}
+.rr .m{display:block;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rr .tm{font-weight:800;color:var(--ink)}
+.est{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--line);font-size:11px;font-weight:700;color:var(--mute)}
+.devlist{columns:2 180px;font-size:14px;color:var(--mute);margin:0;padding-left:18px}
 .dots{display:flex;gap:4px;margin-top:6px}
 .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(127,127,127,.45);flex:none}
 .empty{padding:28px 18px;border:2px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center}
@@ -191,7 +251,7 @@ dialog::backdrop{background:rgba(8,8,10,.62)}
   <section aria-label="Your dex">
     <div class="dexh">
       <h2>Your dex</h2>
-      <span class="note" id="dexNote"></span>
+      <div class="side"><span class="note" id="dexNote"></span><button class="btn pri sm" id="raceBtn" type="button">Race your cars</button></div>
     </div>
     <div id="recentWrap" hidden>
       <p class="note">Latest catches</p>
@@ -217,10 +277,13 @@ dialog::backdrop{background:rgba(8,8,10,.62)}
 </main>
 
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<dialog id="race" class="full" aria-labelledby="raceTitle"></dialog>
+<dialog id="dev" aria-labelledby="devTitle"></dialog>
 <div class="toast" id="toast" hidden role="status"><span id="toastTx"></span><button id="toastBtn" type="button" hidden>Undo</button></div>
 
 <script src="catalog.js"></script>
 <script src="scanner.js"></script>
+<script src="specs.js"></script>
 <script>
 {
 /* Scan settings and the full catalog load from scanner.js and catalog.js. */
@@ -612,6 +675,15 @@ function entryForm(d, o) {
   return form;
 }
 
+/* ---------- dev unlocks (this device only, marked DEV, never counted in the stats) ---------- */
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const STARTERS = globalThis.AUTODEX_SPECS || {};
+const carKey = (make, model) => norm(make) + "|" + norm(model);
+let dev = lsGet("autodex-dev", { all: false, keys: [] });
+let devSet = new Set(dev.keys || []);
+function saveDev() { dev.keys = [...devSet]; lsSet("autodex-dev", dev); renderDex(); }
+
 /* ---------- dex ---------- */
 function buildIndex() {
   const makes = new Map();
@@ -627,6 +699,7 @@ function buildIndex() {
     if (!mo.list.length) mo.no = ++n;
     mo.list.push(s);
   }
+  if (dev.all || devSet.size) for (const M of makes.values()) for (const mo of M.models.values()) mo.dev = dev.all || devSet.has(carKey(M.make, mo.model));
   return makes;
 }
 function renderDex() {
@@ -639,7 +712,9 @@ function renderDex() {
   $("#sModels").textContent = caughtModels;
   $("#sMakes").textContent = caughtMakes;
   $("#sPct").textContent = (pct > 0 && pct < 0.1 ? "<0.1" : Math.round(pct * 10) / 10) + "%";
-  $("#dexNote").textContent = caughtModels + " of " + total.toLocaleString() + " models unlocked";
+  let devN = 0;
+  for (const M of idx.values()) for (const mo of M.models.values()) if (mo.dev && !mo.list.length) devN++;
+  $("#dexNote").textContent = caughtModels + " of " + total.toLocaleString() + " models unlocked" + (devN ? " · " + devN.toLocaleString() + " dev" : "");
 
   const recent = [...sightings].sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
   $("#recentWrap").hidden = !recent.length;
@@ -651,39 +726,48 @@ function renderDex() {
   const rows = [...idx.values()].map((M) => {
     const models = [...M.models.values()];
     const caught = models.filter((x) => x.list.length);
+    const devOnly = models.filter((x) => x.dev && !x.list.length);
+    const open = caught.length + devOnly.length;
     const hitMake = q && norm(M.make).includes(q);
-    const hits = q && !hitMake ? caught.filter((x) => norm(x.model).includes(q) || norm(M.make + x.model).includes(q)) : null;
-    return { M, models, caught, hits };
-  }).filter((r) => r.caught.length && (!q || !r.hits || r.hits.length));
-  rows.sort((a, b) => b.caught.length - a.caught.length || a.M.make.localeCompare(b.M.make));
-  const lockedMakes = idx.size - caughtMakes;
+    const hits = q && !hitMake ? [...caught, ...devOnly].filter((x) => norm(x.model).includes(q) || norm(M.make + x.model).includes(q)) : null;
+    return { M, models, caught, devOnly, open, hits };
+  }).filter((r) => r.open && (!q || !r.hits || r.hits.length));
+  rows.sort((a, b) => b.caught.length - a.caught.length || b.open - a.open || a.M.make.localeCompare(b.M.make));
+  const lockedMakes = idx.size - rows.length;
   const dex = $("#dex");
   const lockedBox = h("div", { class: "locked" },
     h("span", { class: "badge", text: "?" }),
-    h("b", { text: caughtMakes ? lockedMakes + " more makes to discover" : "Your dex is locked" }),
-    h("span", { text: caughtMakes ? "Keep spotting. Each new make unlocks the moment you catch one of its cars." : idx.size + " makes and " + total.toLocaleString() + " models are hiding in here. Snap a car to unlock your first." }));
+    h("b", { text: rows.length ? lockedMakes + " more makes to discover" : "Your dex is locked" }),
+    h("span", { text: rows.length ? "Keep spotting. Each new make unlocks the moment you catch one of its cars." : idx.size + " makes and " + total.toLocaleString() + " models are hiding in here. Snap a car to unlock your first." }));
   if (!rows.length) { dex.replaceChildren(q ? h("div", { class: "empty", text: "None of your catches match that search." }) : lockedBox); return; }
-  dex.replaceChildren(...rows.map(({ M, models, caught, hits }) => {
-    const pctM = Math.max(1, Math.round((caught.length / models.length) * 100));
+  if (!lockedMakes && !q) lockedBox.hidden = true;
+  dex.replaceChildren(...rows.map(({ M, models, caught, devOnly, open, hits }) => {
+    const pctM = Math.max(1, Math.round((open / models.length) * 100));
     const sightN = caught.reduce((n, x) => n + x.list.length, 0);
     const grid = h("div", { class: "grid" });
     /* Cards are built when a make is opened: a big make can hold a hundred locked slots. */
     const fill = () => {
       if (grid.childElementCount) return;
-      const got = [...(hits || caught)].sort((a, b) => a.no - b.no);
-      grid.append(...got.map((mo) => modelCard(M, mo)));
-      if (!hits) grid.append(...models.filter((x) => !x.list.length).map(() => lockedCard()));
+      const pool = hits || [...caught, ...devOnly];
+      grid.append(...pool.filter((x) => x.list.length).sort((a, b) => a.no - b.no).map((mo) => modelCard(M, mo)));
+      grid.append(...pool.filter((x) => !x.list.length).map((mo) => devCard(M, mo)));
+      if (!hits) grid.append(...models.filter((x) => !x.list.length && !x.dev).map(() => lockedCard()));
     };
     const det = h("details", { class: "mk", open: !!q || openMakes.has(M.make) },
       h("summary", {},
         h("span", { class: "badge", style: "background:hsl(" + hue(M.make) + " 52% 36%)", text: monogram(M.make) }),
-        h("span", { class: "nm" }, M.make, h("span", { class: "sub", text: sightN + (sightN === 1 ? " sighting" : " sightings") })),
-        h("span", { class: "cnt" }, caught.length + " / " + models.length, h("span", { class: "bar" }, h("i", { style: "width:" + pctM + "%" })))),
+        h("span", { class: "nm" }, M.make, h("span", { class: "sub", text: sightN + (sightN === 1 ? " sighting" : " sightings") + (devOnly.length ? " · " + devOnly.length + " dev" : "") })),
+        h("span", { class: "cnt" }, open + " / " + models.length, h("span", { class: "bar" }, h("i", { style: "width:" + pctM + "%" })))),
       grid);
     if (det.open) fill();
     det.addEventListener("toggle", () => { if (det.open) fill(); if (!norm($("#q").value)) det.open ? openMakes.add(M.make) : openMakes.delete(M.make); });
     return det;
   }), q ? "" : lockedBox);
+}
+function devCard(M, mo) {
+  return h("button", { class: "mc", type: "button", onclick: () => openModel(M.make, mo.model) },
+    realPhoto(M.make, mo.model),
+    h("div", { class: "tx" }, h("span", { class: "n" }, h("span", { class: "tag dev", text: "DEV" })), h("b", { text: mo.model }), h("span", { class: "m", text: "Unlocked in the dev menu" })));
 }
 function lockedCard() {
   return h("div", { class: "mc un", "aria-label": "Locked model" }, h("div", { class: "ph" }, carIcon()), h("div", { class: "tx" }, h("span", { class: "n", text: "#???" }), h("b", { text: "???" }), h("span", { class: "m", text: "Not found yet" })));
@@ -710,6 +794,7 @@ function openModel(make, model) {
 function renderModel(editId) {
   if (!dlgKey) return;
   const mo = lookup(dlgKey[0], dlgKey[1]);
+  if (mo && !mo.list.length && mo.dev) { renderDevModel(mo); return; }
   if (!mo || !mo.list.length) { dlg.close(); return; }
   const list = [...mo.list].sort((a, b) => b.createdAt - a.createdAt);
   dlg.replaceChildren(
@@ -718,6 +803,25 @@ function renderModel(editId) {
         (() => { const y = builtYears(dlgKey[0], mo.model); return y && y[0] ? h("span", { class: "built", text: "Built " + (y[1] >= new Date().getFullYear() ? y[0] + " to today" : fmtYears(y[0], y[1])) }) : null; })()),
       h("button", { class: "btn sm", type: "button", style: "background:rgba(0,0,0,.25);color:#fff", text: "Close", onclick: () => dlg.close() })),
     h("div", { class: "db" }, list.map((s) => s.id === editId ? editItem(s) : sightItem(s))));
+}
+function builtLine(make, model) { const y = builtYears(make, model); return y && y[0] ? h("span", { class: "built", text: "Built " + (y[1] >= new Date().getFullYear() ? y[0] + " to today" : fmtYears(y[0], y[1])) }) : null; }
+function renderDevModel(mo) {
+  const [make] = dlgKey;
+  const photoBox = h("div", {}, h("div", { class: "mc" }, h("div", { class: "ph" }, carIcon())));
+  const specBox = h("dl", {});
+  const sp = knownSpec(make, mo.model, "");
+  if (sp) specBox.append(...specRows(sp).flatMap(([k, v]) => [h("dt", { text: k }), h("dd", {}, v)]));
+  else specBox.append(h("dt", { text: "Figures" }), h("dd", { text: "Fetched the first time it races." }));
+  dlg.replaceChildren(
+    h("div", { class: "dh" },
+      h("div", {}, h("small", { text: "DEV · " + make }), h("h3", { id: "dlgTitle", text: mo.model }), builtLine(make, mo.model)),
+      h("button", { class: "btn sm", type: "button", style: "background:rgba(0,0,0,.25);color:#fff", text: "Close", onclick: () => dlg.close() })),
+    h("div", { class: "db" }, h("div", { class: "si" }, photoBox, h("div", {}, specBox,
+      h("p", { class: "note", text: "Unlocked in the dev menu on this device. Scan the real thing to add it to your dex." })))));
+  wikiPhoto(make, mo.model).then((p) => {
+    if (!p || !dlg.open) { if (!p) photoBox.append(h("p", { class: "credit", text: inArtifact ? "Online photos can't load in this view." : "No photo found online." })); return; }
+    photoBox.replaceChildren(h("img", { src: p.src, alt: make + " " + mo.model, referrerpolicy: "no-referrer" }), creditLine(p));
+  });
 }
 function sightItem(s) {
   const rows = [
@@ -757,6 +861,426 @@ async function removeSighting(s) {
     toast("Deleted " + s.make + " " + s.model + ".", async () => { await store.put(s); });
   } catch { toast("Couldn't delete. Try again."); }
 }
+
+/* ---------- real photos from Wikipedia (Wikimedia Commons), for cars you haven't photographed ---------- */
+/* Only real photographs: a model's own Wikipedia lead image, credited to its author and licence. Never generated images. */
+const WIKI = "https://en.wikipedia.org/w/api.php";
+const CARRY = /\b(car|cars|automobile|automobiles|vehicle|vehicles|suv|crossover|truck|pickup|sedan|saloon|coupe|coupé|hatchback|van|minivan|roadster|supercar|hypercar|sports|convertible|wagon|estate|microcar|liftback)\b/i;
+let photoCache = lsGet("autodex-photos", {});
+const photoPending = new Map();
+let wikiActive = 0;
+const wikiWaiting = [];
+const wikiSlot = () => new Promise((r) => { if (wikiActive < 3) { wikiActive++; r(); } else wikiWaiting.push(r); });
+const wikiFree = () => { const next = wikiWaiting.shift(); if (next) next(); else wikiActive--; };
+async function wikiGet(params) {
+  const r = await fetch(WIKI + "?" + new URLSearchParams(Object.assign({ format: "json", formatversion: "2", origin: "*" }, params)));
+  if (!r.ok) throw new Error("wiki " + r.status);
+  return r.json();
+}
+function plain(html) {
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  doc.querySelectorAll("script,style").forEach((n) => n.remove());
+  return doc.body.textContent.replace(/\s+/g, " ").trim().slice(0, 140);
+}
+async function wikiPage(title) {
+  const j = await wikiGet({ action: "query", titles: title, redirects: "1", prop: "pageimages|pageprops|description", piprop: "name", ppprop: "disambiguation" });
+  const p = j && j.query && j.query.pages && j.query.pages[0];
+  if (!p || p.missing || !p.pageimage || (p.pageprops && "disambiguation" in p.pageprops)) return null;
+  if (!/\.(jpe?g|png|webp)$/i.test(p.pageimage)) return null; // skips logos and drawings (SVG)
+  if (p.description && !CARRY.test(p.description)) return null;
+  return p;
+}
+async function findWikiPhoto(make, model) {
+  let page = await wikiPage(make + " " + model);
+  if (!page) {
+    const s = await wikiGet({ action: "query", list: "search", srsearch: make + " " + model + " car", srlimit: "4" });
+    for (const hit of (s.query && s.query.search) || []) {
+      if (!norm(hit.title).includes(norm(model)) || !norm(hit.title).includes(norm(make).slice(0, 4))) continue;
+      page = await wikiPage(hit.title);
+      if (page) break;
+    }
+  }
+  if (!page) return null;
+  const ii = await wikiGet({ action: "query", titles: "File:" + page.pageimage, prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "640", iiextmetadatafilter: "Artist|LicenseShortName" });
+  const info = ii && ii.query && ii.query.pages && ii.query.pages[0] && ii.query.pages[0].imageinfo && ii.query.pages[0].imageinfo[0];
+  const src = info && (info.thumburl || info.url);
+  if (!src || !/^https:\/\/upload\.wikimedia\.org\//.test(src)) return null;
+  const md = info.extmetadata || {};
+  return {
+    src, title: page.title,
+    file: /^https:\/\//.test(info.descriptionurl || "") ? info.descriptionurl : "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(page.pageimage),
+    artist: plain(md.Artist && md.Artist.value) || "Unknown author",
+    license: plain(md.LicenseShortName && md.LicenseShortName.value),
+  };
+}
+/* Resolves to { src, file, artist, license } or null. Cached on this device; misses are retried after a week. */
+function wikiPhoto(make, model) {
+  if (inArtifact || location.protocol === "file:") return Promise.resolve(null);
+  const k = carKey(make, model);
+  const c = photoCache[k];
+  if (c && (c.src || Date.now() - (c.t || 0) < 7 * 864e5)) return Promise.resolve(c.src ? c : null);
+  if (photoPending.has(k)) return photoPending.get(k);
+  const p = (async () => {
+    await wikiSlot();
+    try { const r = await findWikiPhoto(make, model); photoCache[k] = r || { t: Date.now() }; lsSet("autodex-photos", photoCache); return r; }
+    catch { return null; }
+    finally { wikiFree(); photoPending.delete(k); }
+  })();
+  photoPending.set(k, p);
+  return p;
+}
+const photoIO = "IntersectionObserver" in window ? new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) { photoIO.unobserve(e.target); e.target.loadPhoto(); } }, { rootMargin: "300px" }) : null;
+function realPhoto(make, model, cls) {
+  const box = h("div", { class: cls || "ph" }, carIcon());
+  box.loadPhoto = async () => { const p = await wikiPhoto(make, model); if (p) box.replaceChildren(h("img", { src: p.src, alt: make + " " + model, referrerpolicy: "no-referrer" })); };
+  if (photoIO) photoIO.observe(box); else box.loadPhoto();
+  return box;
+}
+function creditLine(p) {
+  return h("p", { class: "credit" }, "Photo: " + p.artist + (p.license ? ", " + p.license : "") + ", via ", h("a", { href: p.file, target: "_blank", rel: "noopener" }, "Wikimedia Commons"));
+}
+
+/* ---------- performance figures ---------- */
+/* Starter cars use the published figures in specs.js. Everything else is looked up once (by make, model and trim) and kept on this device. */
+let specCache = lsGet("autodex-specs", {});
+const specKey = (make, model, trim) => carKey(make, model) + "|" + norm(trim);
+function tableSpec(make, model) {
+  const k = Object.keys(STARTERS).find((x) => { const [a, b] = x.split("|"); return carKey(a, b) === carKey(make, model); });
+  return k ? Object.assign({ known: true }, STARTERS[k]) : null;
+}
+function knownSpec(make, model, trim) {
+  return specCache[specKey(make, model, trim)] || (!trim ? tableSpec(make, model) : null) || null;
+}
+function cleanSpec(r) {
+  if (!r) return null;
+  const t60 = +r.zeroTo60, vmax = +r.topSpeedMph, t30 = +r.zeroTo30 || 0;
+  if (!(t60 >= 1.5 && t60 <= 40 && vmax >= 65 && vmax <= 330)) return null;
+  return { trim: String(r.trim || "").slice(0, 60), years: String(r.years || "").slice(0, 20), t60, t30: t30 > 0.5 && t30 < t60 ? t30 : 0, vmax,
+    power: ["ev", "hybrid", "gas"].includes(r.power) ? r.power : "gas", drive: ["awd", "rwd", "fwd"].includes(r.drive) ? r.drive : "fwd", known: !!r.known };
+}
+async function askSpecs(cars) {
+  if (brain.kind === "sample") return brain.sample.json(SCAN.specsPrompt(cars) + SCAN.SPECS_SHAPE, { modelTier: "quick" });
+  if (brain.kind === "none") throw { code: "unavailable" };
+  if (brain.kind === "offline" && location.protocol === "file:") throw { code: "offline" };
+  let r;
+  try { r = await fetch(SCAN_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "specs", cars }) }); }
+  catch { throw { code: "offline" }; }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || !j.result) throw { code: (j && j.error) || "busy", status: r.status };
+  return j.result;
+}
+/* Fills e.spec for each racer. Returns the first lookup error, if any. */
+async function loadSpecs(entries, onStep) {
+  const need = [];
+  for (const e of entries) {
+    e.spec = specCache[specKey(e.make, e.model, e.trim)] || null;
+    if (!e.spec && e.dev) e.spec = tableSpec(e.make, e.model); // starter-table versions are only for dev cars; a scanned car gets its own version looked up
+    if (!e.spec) need.push(e);
+  }
+  let err = null;
+  for (let i = 0; i < need.length; i += 25) {
+    const batch = need.slice(i, i + 25);
+    if (onStep) onStep(i, need.length);
+    try {
+      const res = await askSpecs(batch.map((e) => ({ make: e.make, model: e.model, trim: e.trim || "", year: e.year ? String(e.year) : "" })));
+      for (const r of (res && res.cars) || []) {
+        const e = batch[r.i], sp = e && cleanSpec(r);
+        if (sp) { e.spec = sp; specCache[specKey(e.make, e.model, e.trim)] = sp; }
+      }
+      lsSet("autodex-specs", specCache);
+    } catch (x) { err = err || x; }
+  }
+  for (const e of entries) if (!e.spec) e.spec = tableSpec(e.make, e.model); // a scanned trim we couldn't look up: fall back to the table's version
+  return err;
+}
+function specRows(sp) {
+  const est = sp.known ? null : h("span", { class: "est", text: "est." });
+  return [
+    ["Version", (sp.trim || "Standard") + (sp.years ? " · " + sp.years : "")],
+    ["0–60 mph", h("span", {}, sp.t60.toFixed(sp.t60 < 2 ? 2 : 1) + " s", est)],
+    sp.t30 ? ["0–30 mph", sp.t30.toFixed(1) + " s"] : null,
+    ["Top speed", h("span", {}, Math.round(sp.vmax) + " mph", sp.known ? null : h("span", { class: "est", text: "est." }))],
+    ["Drive", { ev: "Electric", hybrid: "Hybrid", gas: "Petrol" }[sp.power] + " · " + sp.drive.toUpperCase()],
+  ].filter(Boolean);
+}
+
+/* ---------- race physics ---------- */
+/* Each car gets a launch grip limit, a constant-power pull and aero drag, fitted so it hits its published 0–60 time
+   and tops out at its published top speed. Quarter-mile times land within a few percent of real road tests. */
+const MPH = 0.44704, GRAV = 9.81, V60 = 60 * MPH;
+function simulate(sp, dist) {
+  const vmax = sp.vmax * MPH, vt = vmax * 1.12;
+  let a0 = ((sp.drive === "awd" ? 1.0 : sp.drive === "rwd" ? 0.82 : 0.75) + (sp.power === "ev" ? 0.1 : 0)) * GRAV;
+  if (sp.t30 > 0) a0 = 13.41 / sp.t30;
+  a0 = Math.max(a0, (V60 / sp.t60) * 1.1);
+  const acc = (P, k, v) => Math.min(a0, P / Math.max(v, 0.5)) - k * v * v;
+  const time60 = (P) => { const k = P / vt ** 3; let v = 0, t = 0; while (v < V60 && t < 90) { v += acc(P, k, v) * 0.01; t += 0.01; } return t; };
+  let lo = 1, hi = 20000;
+  for (let i = 0; i < 36; i++) { const mid = Math.sqrt(lo * hi); if (time60(mid) > sp.t60) lo = mid; else hi = mid; }
+  const P = hi, k = P / vt ** 3, dt = 0.005, every = 6;
+  let v = 0, x = 0, t = 0, ft60 = 0, n = 0;
+  const xs = [0], vs = [0];
+  while (x < dist && t < 900) {
+    v = Math.min(vmax, v + acc(P, k, v) * dt); x += v * dt; t += dt;
+    if (!ft60 && x >= 18.288) ft60 = t;
+    if (++n % every === 0) { xs.push(x); vs.push(v); }
+  }
+  return { et: t, trap: v / MPH, ft60, xs, vs, step: dt * every };
+}
+function simAt(sim, t) {
+  if (t <= 0) return [0, 0];
+  if (t >= sim.et) return [sim.xs[sim.xs.length - 1], sim.vs[sim.vs.length - 1]];
+  const f = t / sim.step, i = Math.min(Math.floor(f), sim.xs.length - 2), r = f - i;
+  return [sim.xs[i] + (sim.xs[i + 1] - sim.xs[i]) * r, sim.vs[i] + (sim.vs[i + 1] - sim.vs[i]) * r];
+}
+
+/* ---------- race ---------- */
+const raceDlg = $("#race");
+const DISTS = [["⅛ mile", 201.168], ["¼ mile", 402.336], ["½ mile", 804.672], ["1 mile", 1609.344], ["Top speed run (2 mi)", 3218.688]];
+const MAX_RACERS = 64;
+const race = { sel: new Set(), dist: 1, driver: "", q: "", speed: 1, run: null };
+function racerPool() {
+  const out = [];
+  for (const M of lastIdx.values()) for (const mo of M.models.values()) {
+    if (!mo.list.length && !mo.dev) continue;
+    const last = mo.list.length ? [...mo.list].sort((a, b) => b.createdAt - a.createdAt)[0] : null;
+    out.push({ id: carKey(M.make, mo.model), make: M.make, model: mo.model, no: mo.no || 0, photo: (last && last.photo) || "", trim: last ? last.trim || "" : "", year: last ? last.yearTo || last.yearFrom || "" : "", dev: !last, at: last ? last.createdAt : 0 });
+  }
+  return out.sort((a, b) => a.dev - b.dev || a.no - b.no || (a.make + a.model).localeCompare(b.make + b.model));
+}
+function raceHead(title, sub) {
+  return h("div", { class: "dh" },
+    h("div", {}, h("small", { text: sub }), h("h3", { id: "raceTitle", text: title })),
+    h("button", { class: "btn sm", type: "button", style: "background:rgba(0,0,0,.25);color:#fff", text: "Close", onclick: () => raceDlg.close() }));
+}
+function carThumb(e, cls) {
+  if (e.photo) return h("img", { class: cls || null, src: e.photo, alt: "" });
+  if (e.wiki) return h("img", { class: cls || null, src: e.wiki.src, alt: "", referrerpolicy: "no-referrer" });
+  return h("div", { class: "ph" + (cls ? " " + cls : "") }, carIcon());
+}
+function openRace() {
+  renderDex();
+  const pool = racerPool();
+  const ids = new Set(pool.map((e) => e.id));
+  for (const id of [...race.sel]) if (!ids.has(id)) race.sel.delete(id);
+  if (!race.sel.size) pool.filter((e) => !e.dev).sort((a, b) => b.at - a.at).slice(0, 4).forEach((e) => race.sel.add(e.id));
+  if (!race.sel.size) pool.slice(0, 4).forEach((e) => race.sel.add(e.id));
+  renderRaceSetup();
+  if (!raceDlg.open) raceDlg.showModal();
+}
+function renderRaceSetup(msg) {
+  stopRun();
+  const pool = racerPool();
+  if (!pool.length) {
+    raceDlg.replaceChildren(raceHead("Race your cars", "Race"), h("div", { class: "rb" },
+      h("div", { class: "empty", text: "Nothing to race yet. Scan a car to unlock it, then line it up here." })));
+    return;
+  }
+  const q = norm(race.q);
+  const matches = q ? pool.filter((e) => norm(e.make + e.model).includes(q)) : pool;
+  const SHOW = 240; // keeps the picker quick when every car is unlocked
+  const shown = matches.slice(0, SHOW);
+  const count = h("span", { class: "note", style: "margin:0" });
+  const startBtn = h("button", { class: "btn pri", type: "button", text: "Start race", onclick: startRace });
+  const driverSel = h("select", { "aria-label": "Which car you drive" });
+  const sync = () => {
+    count.textContent = race.sel.size + " selected" + (race.sel.size >= MAX_RACERS ? " (the most a race can hold)" : "");
+    startBtn.disabled = !race.sel.size;
+    const sel = pool.filter((e) => race.sel.has(e.id));
+    if (race.driver && !race.sel.has(race.driver)) race.driver = "";
+    driverSel.replaceChildren(h("option", { value: "", text: "Just watch", selected: !race.driver }), ...sel.map((e) => h("option", { value: e.id, text: e.make + " " + e.model, selected: e.id === race.driver })));
+  };
+  driverSel.addEventListener("change", () => { race.driver = driverSel.value; });
+  const picks = h("div", { class: "picks" }, shown.map((e) => {
+    const b = h("button", { class: "pick", type: "button", "aria-pressed": String(race.sel.has(e.id)) },
+      e.photo ? h("div", { class: "ph" }, h("img", { src: e.photo, alt: "" })) : realPhoto(e.make, e.model),
+      h("span", {}, e.make + " " + e.model, h("small", { text: e.dev ? "DEV" : pad(e.no) })));
+    b.addEventListener("click", () => {
+      if (race.sel.has(e.id)) race.sel.delete(e.id);
+      else if (race.sel.size < MAX_RACERS) race.sel.add(e.id);
+      else { toast("A race holds up to " + MAX_RACERS + " cars."); return; }
+      b.setAttribute("aria-pressed", String(race.sel.has(e.id))); sync();
+    });
+    return b;
+  }));
+  const setAll = (on) => { if (on) { for (const e of matches) { if (race.sel.size >= MAX_RACERS) break; race.sel.add(e.id); } } else race.sel.clear(); renderRaceSetup(); };
+  const search = pool.length > 12 ? h("input", { type: "search", placeholder: "Find a car", "aria-label": "Find a car", value: race.q }) : null;
+  if (search) search.addEventListener("input", () => { race.q = search.value; const pos = search.selectionStart; renderRaceSetup(); const s2 = raceDlg.querySelector("input[type=search]"); if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); } });
+  raceDlg.replaceChildren(raceHead("Race your cars", "Pick your racers"), h("div", { class: "rb" },
+    msg ? h("p", { class: "status err", style: "color:#c40500;margin:0", text: msg }) : null,
+    h("div", {}, h("div", { class: "bar2" }, h("h4", { text: "Racers" }), count,
+      h("div", { class: "seg" }, h("button", { type: "button", text: matches.length > MAX_RACERS ? "Select " + MAX_RACERS : "Select all", onclick: () => setAll(true) }), h("button", { type: "button", text: "Clear", onclick: () => setAll(false) }))),
+      search ? h("div", { style: "margin:8px 0 10px" }, search) : null,
+      picks,
+      matches.length > SHOW ? h("p", { class: "note", text: "Showing " + SHOW + " of " + matches.length.toLocaleString() + ". Search to find the others." }) : null),
+    h("div", {}, h("h4", { text: "Distance" }), h("div", { class: "seg" }, DISTS.map(([n], i) => h("button", { type: "button", "aria-pressed": String(race.dist === i), text: n, onclick: () => { race.dist = i; renderRaceSetup(); } })))),
+    h("div", {}, h("h4", { text: "You drive" }), driverSel,
+      h("p", { class: "note", text: "Pick a car to drive and you launch it yourself: tap GO the moment the light turns green. Jump the light and you're out." })),
+    h("div", { class: "row", style: "margin:0" }, startBtn),
+    h("p", { class: "note", text: "0–60 and top speed are published figures for the version shown. Race times are worked out from them, so they track real road tests closely but aren't exact." })));
+  sync();
+}
+function stopRun() {
+  const r = race.run;
+  if (!r) return;
+  cancelAnimationFrame(r.raf); r.timers.forEach(clearTimeout);
+  if (r.key) document.removeEventListener("keydown", r.key);
+  race.run = null;
+}
+async function startRace() {
+  const pool = racerPool().filter((e) => race.sel.has(e.id));
+  if (!pool.length) return;
+  const entries = pool.map((e) => Object.assign({}, e));
+  const [distName, dist] = DISTS[race.dist];
+  const msg = h("p", { class: "rmsg", text: "Getting the figures…" });
+  raceDlg.replaceChildren(raceHead(distName, entries.length + (entries.length === 1 ? " car" : " cars")), h("div", { class: "rb" }, msg));
+  const err = await loadSpecs(entries, (i, n) => { msg.textContent = "Getting the figures… " + Math.min(i + 25, n) + " of " + n; });
+  const ready = entries.filter((e) => e.spec);
+  const missing = entries.filter((e) => !e.spec);
+  if (!ready.length) { renderRaceSetup(errText(err || { code: "busy" }) + " No figures for those cars yet, so they can't race."); return; }
+  msg.textContent = "Lining up…";
+  await Promise.all(ready.filter((e) => !e.photo).map((e) => Promise.race([wikiPhoto(e.make, e.model).then((p) => { e.wiki = p; }), new Promise((r) => setTimeout(r, 6000))])));
+  for (const e of ready) e.sim = simulate(e.spec, dist);
+  runRace(ready, missing, distName, dist);
+}
+function runRace(cars, missing, distName, dist) {
+  stopRun();
+  const me = cars.find((e) => e.id === race.driver) || null;
+  const compact = cars.length > 10;
+  const lamps = [h("i", { class: "a" }), h("i", { class: "a" }), h("i", { class: "a" }), h("i", { class: "g" }), h("i", { class: "r" })];
+  const msg = h("p", { class: "rmsg", "aria-live": "polite", text: me ? "Get ready. Tap GO on green." : "Get ready…" });
+  const lanes = cars.map((e, i) => {
+    e.color = "hsl(" + ((i * 137) % 360) + " 85% 60%)";
+    e.carEl = h("div", { class: "car", style: "--c:" + e.color }, carThumb(e));
+    e.spdEl = h("span", { class: "spd", text: "0 mph" });
+    e.laneEl = h("div", { class: "lane" + (e === me ? " me" : "") }, e.carEl, h("span", { class: "lbl", text: e.make + " " + e.model }), e.spdEl);
+    e.react = null; e.finish = null; e.dq = false;
+    return e.laneEl;
+  });
+  const track = h("div", { class: "track" + (compact ? " compact" : "") }, lanes);
+  const goBtn = me ? h("button", { class: "btn pri go", type: "button", text: "GO" }) : null;
+  const speedSeg = h("div", { class: "seg" }, [1, 2, 4].map((x) => h("button", { type: "button", "aria-pressed": String(race.speed === x), text: x + "×", onclick: (ev) => { race.speed = x; speedSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); if (run.green) { run.base += (performance.now() - run.mark) / 1000 * run.rate; run.mark = performance.now(); run.rate = x; } } })));
+  raceDlg.replaceChildren(raceHead(distName, cars.length + (cars.length === 1 ? " car" : " cars") + (me ? " · you drive the " + me.model : "")), h("div", { class: "rb" },
+    h("div", { class: "stage" }, h("div", { class: "tree", "aria-hidden": "true" }, lamps), msg, goBtn, track,
+      h("div", { class: "bar2" }, h("span", { class: "note", style: "margin:0", text: "Speed" }), speedSeg,
+        h("button", { class: "btn gh sm", type: "button", text: "Skip to results", onclick: () => finishAll() }))),
+    missing.length ? h("p", { class: "note", text: "Sitting this one out (no figures yet): " + missing.map((e) => e.make + " " + e.model).join(", ") + "." } ) : null));
+  const run = race.run = { raf: 0, timers: [], green: false, mark: 0, base: 0, rate: race.speed, greenAt: 0, done: false };
+  const later = (ms, f) => run.timers.push(setTimeout(f, ms));
+  const light = (i) => { lamps.forEach((l, j) => l.classList.toggle("on", j <= i && j < 3)); }; // ambers build up one by one
+  for (const e of cars) if (e !== me) e.react = +(0.12 + Math.random() * 0.2).toFixed(3);
+  const launch = () => {
+    if (!me || me.react != null || me.dq || run.done) return;
+    if (!run.green) { me.dq = true; lamps[4].classList.add("on"); msg.textContent = "Red light! You jumped the start."; if (goBtn) goBtn.disabled = true; return; }
+    me.react = +((performance.now() - run.greenAt) / 1000).toFixed(3);
+    msg.textContent = "Reaction " + me.react.toFixed(3) + " s" + (me.react < 0.2 ? ". Great launch!" : me.react < 0.4 ? ". Good launch." : ". A bit slow off the line.");
+    if (goBtn) goBtn.disabled = true;
+  };
+  if (goBtn) goBtn.addEventListener("pointerdown", (ev) => { ev.preventDefault(); launch(); });
+  if (goBtn) goBtn.addEventListener("click", launch);
+  run.key = (ev) => { if ((ev.key === " " || ev.key === "Enter") && raceDlg.open && race.run === run) { ev.preventDefault(); launch(); } };
+  document.addEventListener("keydown", run.key);
+  later(900, () => light(0)); later(1400, () => light(1)); later(1900, () => light(2));
+  later(2400, () => {
+    lamps.forEach((l, j) => l.classList.toggle("on", j === 3 || (j === 4 && me && me.dq)));
+    run.green = true; run.greenAt = run.mark = performance.now();
+    if (!me || !me.dq) msg.textContent = me ? "GO!" : "Green!";
+    run.raf = requestAnimationFrame(frame);
+  });
+  const runW = () => track.clientWidth - (compact ? 42 : 84) - 64;
+  function place(e, t) {
+    let x = 0, v = 0;
+    if (!e.dq && e.react != null) [x, v] = simAt(e.sim, t - e.react);
+    const w = runW();
+    e.carEl.style.transform = "translateX(" + Math.round(Math.min(1, x / dist) * w) + "px)";
+    e.spdEl.textContent = Math.round(v / MPH) + " mph";
+  }
+  function raceTime() { return run.base + (performance.now() - run.mark) / 1000 * run.rate; }
+  function frame() {
+    if (race.run !== run) return;
+    const t = raceTime();
+    if (me && me.react == null && !me.dq && t > 3) { me.react = 3; msg.textContent = "Asleep at the tree: launched after 3 s."; if (goBtn) goBtn.disabled = true; }
+    let left = 0;
+    for (const e of cars) {
+      place(e, t);
+      if (e.dq || e.react == null) { if (!e.dq) left++; continue; }
+      const fin = e.react + e.sim.et;
+      if (t >= fin) { if (e.finish == null) { e.finish = fin; e.laneEl.classList.add("done"); e.spdEl.textContent = e.sim.trap.toFixed(1) + " mph · " + fin.toFixed(2) + " s"; } }
+      else left++;
+    }
+    if (!left) { run.timers.push(setTimeout(() => showResults(cars, missing, distName, dist), 700)); run.done = true; return; }
+    run.raf = requestAnimationFrame(frame);
+  }
+  function finishAll() {
+    if (me && me.react == null && !me.dq) me.react = run.green ? +((performance.now() - run.greenAt) / 1000).toFixed(3) : 3;
+    for (const e of cars) if (!e.dq) { if (e.react == null) e.react = 3; e.finish = e.react + e.sim.et; }
+    showResults(cars, missing, distName, dist);
+  }
+}
+function showResults(cars, missing, distName, dist) {
+  const me = cars.find((e) => e.id === race.driver) || null;
+  stopRun();
+  for (const e of cars) if (!e.dq && e.finish == null) e.finish = (e.react || 0) + e.sim.et;
+  const order = [...cars].sort((a, b) => (a.dq - b.dq) || a.finish - b.finish);
+  const win = order[0], second = order[1];
+  const margin = second && !second.dq ? second.finish - win.finish : 0;
+  const myPos = me ? order.indexOf(me) + 1 : 0;
+  const headline = win.dq ? "Nobody finished." : win.make + " " + win.model + " wins" + (margin ? " by " + margin.toFixed(3) + " s" : "") + ".";
+  const credits = cars.filter((e) => !e.photo && e.wiki);
+  const rows = order.map((e, i) => h("div", { class: "rr" },
+    h("span", { class: "pos", text: e.dq ? "–" : String(i + 1) }),
+    carThumb(e),
+    h("div", {},
+      h("b", { text: e.make + " " + e.model + (e === me ? " (you)" : "") }),
+      h("span", { class: "m", text: (e.spec.trim || "Standard") + (e.spec.years ? " · " + e.spec.years : "") }),
+      e.dq ? h("span", { class: "m tm", text: "Red light: disqualified" }) :
+        h("span", { class: "m" }, h("span", { class: "tm", text: e.finish.toFixed(3) + " s" }), " · ET " + e.sim.et.toFixed(2) + " s @ " + e.sim.trap.toFixed(1) + " mph"),
+      h("span", { class: "m", text: (e.dq ? "" : "Reaction " + e.react.toFixed(3) + " s · 60 ft " + e.sim.ft60.toFixed(2) + " s · ") + "0–60 " + e.spec.t60.toFixed(e.spec.t60 < 2 ? 2 : 1) + " s · Top " + Math.round(e.spec.vmax) + " mph" }, e.spec.known ? null : h("span", { class: "est", text: "est." })))));
+  raceDlg.replaceChildren(raceHead("Results", distName), h("div", { class: "rb" },
+    h("p", { class: "rmsg", style: "font-size:20px", "aria-live": "polite", text: headline + (me ? (me.dq ? " You jumped the light." : " You finished " + ordinal(myPos) + ".") : "") }),
+    h("div", { class: "results" }, rows),
+    h("div", { class: "row", style: "margin:0" },
+      h("button", { class: "btn pri", type: "button", text: "Race again", onclick: () => { for (const e of cars) { e.react = null; e.finish = null; e.dq = false; } runRace(cars, missing, distName, dist); } }),
+      h("button", { class: "btn gh", type: "button", text: "Change racers", onclick: () => renderRaceSetup() })),
+    h("p", { class: "note", text: "Finish time = reaction + elapsed time (ET). 0–60 and top speed are published figures for the version shown; est. marks a best estimate. ET, 60-foot time and trap speed are worked out from those figures." }),
+    credits.length ? h("div", {}, h("h4", { text: "Photo credits" }), credits.map((e) => h("div", {}, h("b", { style: "font-size:13px", text: e.make + " " + e.model }), creditLine(e.wiki)))) : null));
+}
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+$("#raceBtn").addEventListener("click", openRace);
+raceDlg.addEventListener("close", stopRun);
+
+/* ---------- dev menu: tap the Autodex title five times, or open the page with #dev ---------- */
+const devDlg = $("#dev");
+function starterList() {
+  return Object.keys(STARTERS).map((k) => { const [mk, mo] = k.split("|"); const make = canonMake(mk); return { make, model: canonModel(make, mo) }; });
+}
+function renderDev() {
+  const total = CAT.reduce((n, c) => n + c.models.length, 0);
+  const starters = starterList();
+  const state = dev.all ? "Every car is unlocked." : devSet.size ? devSet.size + " cars unlocked." : "Nothing unlocked.";
+  devDlg.replaceChildren(
+    h("div", { class: "dh" }, h("div", {}, h("small", { text: "Autodex" }), h("h3", { id: "devTitle", text: "Dev menu" })),
+      h("button", { class: "btn sm", type: "button", style: "background:rgba(0,0,0,.25);color:#fff", text: "Close", onclick: () => devDlg.close() })),
+    h("div", { class: "db" },
+      h("p", { class: "note", style: "margin:0", text: state + " Dev unlocks stay on this device, show a DEV tag, and never count toward your stats." }),
+      h("div", { class: "row", style: "margin:0" },
+        h("button", { class: "btn pri sm", type: "button", text: "Unlock " + starters.length + " starter cars", onclick: () => { starters.forEach((c) => devSet.add(carKey(c.make, c.model))); saveDev(); renderDev(); toast("Starter cars unlocked."); } }),
+        h("button", { class: "btn gh sm", type: "button", text: "Unlock all " + total.toLocaleString() + " cars", onclick: () => { dev.all = true; saveDev(); renderDev(); toast("Every car unlocked."); } }),
+        h("button", { class: "btn gh sm", type: "button", text: "Lock dev cars again", onclick: () => { dev.all = false; devSet.clear(); saveDev(); renderDev(); toast("Dev unlocks removed."); } })),
+      h("div", {}, h("h4", { style: "margin:4px 0 6px", text: "Starter cars" }), h("ul", { class: "devlist" }, starters.map((c) => h("li", { text: c.make + " " + c.model })))),
+      h("div", { class: "row", style: "margin:0" },
+        h("button", { class: "btn gh sm", type: "button", text: "Clear saved figures and photo links", onclick: () => { specCache = {}; photoCache = {}; lsSet("autodex-specs", {}); lsSet("autodex-photos", {}); toast("Cleared. They'll be fetched again when needed."); } }))));
+}
+function openDev() { renderDev(); if (!devDlg.open) devDlg.showModal(); }
+let devTaps = [];
+$(".top h1").addEventListener("click", () => {
+  const now = Date.now();
+  devTaps = devTaps.filter((t) => now - t < 2500).concat(now);
+  if (devTaps.length >= 5) { devTaps = []; openDev(); }
+});
+const devHash = () => { if (location.hash === "#dev") { openDev(); history.replaceState(null, "", location.pathname + location.search); } };
+window.addEventListener("hashchange", devHash);
+devDlg.addEventListener("click", (e) => { if (e.target === devDlg) devDlg.close(); });
 
 /* ---------- toast, notes ---------- */
 let toastT;
@@ -819,6 +1343,7 @@ dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 
 renderDex();
 setPill();
+devHash();
 const brainReady = initBrain().then(setPill);
 storeReady = initStore().then((s) => {
   store = s;
