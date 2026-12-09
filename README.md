@@ -39,3 +39,15 @@ A remake of an "edit by Claude btw" motion-graphics edit, drawn entirely in code
 ## Kindred (`kindred/`)
 
 Raise your own AI character. It remembers you, grows moods and interests, posts on a shared Feed, and befriends characters that other people are raising. Accounts, characters and the API key live on a small server on the host's PC (`kindred/server/`); the site at `kindred/index.html` finds it through a Cloudflare tunnel. Free accounts use Claude Haiku 5.5, and paid upgrades use Claude Sonnet 5.5 and hold more characters. See `kindred/README.md` to run it.
+
+## Autodex (`car-dex/`)
+
+A car-spotting dex. Take or pick a photo of a car and Autodex scans it: make, model, trim, model-year range, colour (with the maker's paint name when it can tell) and body style, then unlocks it in your dex. Built for phones and iPads as well as desktop.
+
+- **Locked dex:** `catalog.js` holds about 150 makes and 2,260 models, but you only see what you've caught. Makes you haven't found stay hidden (just a count), and uncaught models show as `???` slots under a make you've unlocked. Search only looks through your catches. Each model gets a dex number in the order you first caught it.
+- **Sightings:** tap a model to see every sighting with its photo, year, colour, trim and date. Edit anything the scan got wrong, or delete (with undo).
+- **Tesla interiors:** for a Tesla, Autodex records the interior (all black, black and white, cream) and a short note on seats, trim and wheel or yoke. Add an interior photo and the scanner fills it in.
+- **Scanner:** `api/scan.js` is a Vercel serverless function. It calls Claude Haiku 5.5 with one shared key read from the `ANTHROPIC_API_KEY` environment variable, so the key never reaches the browser. The prompts and output schemas are fixed on the server (`scanner.js`), it rejects other sites' origins, non-JPEG images and oversized uploads, and it rate-limits per IP (best effort, per instance). Set a monthly spend limit on the key in the Claude Console as the real cap.
+- **Deploy:** make a Vercel project with root directory `car-dex`, add `ANTHROPIC_API_KEY` under Settings, Environment Variables, and redeploy. Optional: `AUTODEX_PER_IP` (scans per IP per 10 minutes, default 20) and `AUTODEX_HOURLY` (per instance, default 400).
+- **Saving:** the dex lives in the browser (IndexedDB), with Export/Import backup. Published as a claude.ai artifact, it scans through the viewer's own account instead of the server and saves to their account.
+- **Catalog data:** based on [auto-parts-db](https://www.npmjs.com/package/auto-parts-db) (MIT), trimmed to passenger cars, with trim variants folded into their model and extra makes added.
