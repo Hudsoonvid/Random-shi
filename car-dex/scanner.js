@@ -47,5 +47,37 @@ Makes: ${(makes || []).join(", ")}`;
   }
   const INTERIOR_SHAPE = `\nReply with only one JSON object like: {"isInterior":true,"color":"Black and white","details":"White seats, textile dash with ambient light strip, round wheel, single centre screen (Highland)"}`;
 
-  globalThis.AUTODEX_SCAN = { BODY, INTERIORS, CAR_SCHEMA, INTERIOR_SCHEMA, carPrompt, CAR_SHAPE, interiorPrompt, INTERIOR_SHAPE };
+  /* Performance figures for racing: one request covers up to 25 cars, text only. */
+  const SPECS_SCHEMA = {
+    type: "object", additionalProperties: false, required: ["cars"],
+    properties: {
+      cars: {
+        type: "array",
+        items: {
+          type: "object", additionalProperties: false,
+          required: ["i", "known", "trim", "years", "zeroTo60", "zeroTo30", "topSpeedMph", "power", "drive"],
+          properties: {
+            i: { type: "integer" }, known: { type: "boolean" }, trim: { type: "string" }, years: { type: "string" },
+            zeroTo60: { type: "number" }, zeroTo30: { type: "number" }, topSpeedMph: { type: "number" },
+            power: { type: "string", enum: ["ev", "hybrid", "gas"] }, drive: { type: "string", enum: ["awd", "rwd", "fwd"] },
+          },
+        },
+      },
+    },
+  };
+  function specsPrompt(cars) {
+    const list = (cars || []).map((c, i) => `${i}. ${[c.make, c.model, c.trim].filter(Boolean).join(" ")}${c.year ? " (" + c.year + ")" : ""}`).join("\n");
+    return `You supply real performance figures for Autodex, a car-spotting app that races the cars its users have photographed.
+For each car below give the figures published by the maker or measured in major road tests (Car and Driver, Motor Trend and similar) for that version.
+- i: the car's number from the list.
+- trim: the exact version the figures are for. If no trim is given, use the most common version and name it. years: the model years those figures apply to, like "2021-2024".
+- zeroTo60: 0-60 mph in seconds. zeroTo30: 0-30 mph in seconds only if it is commonly published, else 0. topSpeedMph: top speed in mph, the limited figure where the maker limits it.
+- power: ev, hybrid or gas (diesel counts as gas). drive: awd, rwd or fwd.
+- known: true only if these are figures you know for this version. If you are not sure, give your closest estimate and set known false. Never leave a car out.
+Cars:
+${list}`;
+  }
+  const SPECS_SHAPE = `\nReply with only one JSON object like: {"cars":[{"i":0,"known":true,"trim":"Long Range AWD","years":"2024-","zeroTo60":4.2,"zeroTo30":0,"topSpeedMph":125,"power":"ev","drive":"awd"}]}`;
+
+  globalThis.AUTODEX_SCAN = { BODY, INTERIORS, CAR_SCHEMA, INTERIOR_SCHEMA, carPrompt, CAR_SHAPE, interiorPrompt, INTERIOR_SHAPE, SPECS_SCHEMA, specsPrompt, SPECS_SHAPE };
 })();
