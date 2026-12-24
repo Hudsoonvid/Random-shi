@@ -54,3 +54,7 @@ A car-spotting dex. Take or pick a photo of a car and Autodex scans it: make, mo
 - **Dev menu:** tap the Autodex title five times, or open the page with `#dev`. Unlock the 24 starter cars or all of them, lock them again, or clear cached figures and photo links. Dev unlocks stay on that device, carry a DEV tag, and don't count toward the stats.
 - **Saving:** the dex lives in the browser (IndexedDB), with Export/Import backup. Published as a claude.ai artifact, it scans through the viewer's own account instead of the server and saves to their account.
 - **Catalog data:** based on [auto-parts-db](https://www.npmjs.com/package/auto-parts-db) (MIT), trimmed to passenger cars, with trim variants folded into their model and extra makes added.
+
+## Mouse Hop (`mouse-hop/`)
+
+Push the cursor into the side of the screen and your Logitech mouse switches to your other computer, with the cursor at the same height there. A small Python script that runs on both (macOS and Windows). See `mouse-hop/README.md`.
